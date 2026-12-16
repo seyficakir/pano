@@ -18,7 +18,15 @@
     padding: 1.4vw 2vw 1vw; border-bottom: 0.15vw solid #24324a;
   }
   h1 { font-size: 2.2vw; letter-spacing: 0.08em; font-weight: 700; }
-  h1 span { color: #f0a03c; }
+  .marka { display: flex; align-items: center; gap: 1.4vw; }
+  .marka img { height: 3vw; width: auto; }
+  h1 { color: #f0a03c; }
+  header { align-items: center; }
+  .kur { display: flex; gap: 2vw; align-items: center; }
+  .kur .doviz { text-align: center; }
+  .kur .doviz b { display: block; font-size: 1.7vw; font-weight: 600; line-height: 1.1; }
+  .kur .doviz small { font-size: 0.85vw; color: #9aa7bb; letter-spacing: 0.08em; }
+  .kur .kaynak { font-size: 0.8vw; color: #6f7d93; line-height: 1.3; }
   .saat { text-align: right; }
   .saat b { font-size: 2.4vw; font-weight: 600; display: block; line-height: 1; }
   .saat small { font-size: 1.05vw; color: #9aa7bb; }
@@ -58,7 +66,8 @@
 </head>
 <body>
 <header>
-  <h1>ENART <span>PROJE PANOSU</span></h1>
+  <div class="marka"><img src="https://enartyapi.com/images/enart_logo_white.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"><h1>PROJE PANOSU</h1></div>
+  <div id="kur" class="kur"></div>
   <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
 </header>
 <main id="pano"></main>
@@ -162,11 +171,20 @@
     document.getElementById('hata').textContent = 'Bağlantı sorunu, tekrar denenecek ·';
   }
 
+  function kurCiz(kur) {
+    var kutu = document.getElementById('kur');
+    if (!kur || !kur.dovizler || !kur.dovizler.length) { kutu.innerHTML = ''; return; }
+    kutu.innerHTML = kur.dovizler.map(function (d) {
+      var deger = Number(d.satis).toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      return '<div class="doviz"><small>' + kacis(d.kod) + '</small><b>' + deger + ' ₺</b></div>';
+    }).join('') + '<div class="kaynak">TCMB döviz satış<br>' + kacis(kur.tarih || '') + '</div>';
+  }
+
   function veriyiAl() {
-    if (window.ORNEK_VERI) { ciz(window.ORNEK_VERI); return; }
+    if (window.ORNEK_VERI) { ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); return; }
     fetch(VERI_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
-      .then(function (veri) { ciz(veri.satirlar || []); })
+      .then(function (veri) { ciz(veri.satirlar || []); kurCiz(veri.kur); })
       .catch(hataGoster);
   }
 
