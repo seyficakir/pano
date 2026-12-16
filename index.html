@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ENART Proje Panosu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0f1724; color: #e8edf5;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 1.15vw; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 1.4vw 2vw 1vw; border-bottom: 0.15vw solid #24324a;
+  }
+  h1 { font-size: 2.2vw; letter-spacing: 0.08em; font-weight: 700; }
+  h1 span { color: #f0a03c; }
+  .saat { text-align: right; }
+  .saat b { font-size: 2.4vw; font-weight: 600; display: block; line-height: 1; }
+  .saat small { font-size: 1.05vw; color: #9aa7bb; }
+  main {
+    column-count: 3; column-gap: 1.4vw;
+    padding: 1.2vw 2vw; height: calc(100% - 9vw);
+  }
+  .kart {
+    break-inside: avoid; background: #172236; border-radius: 0.6vw;
+    padding: 0.9vw 1.1vw; margin-bottom: 1.2vw; border-left: 0.35vw solid #3b5b8f;
+  }
+  .kart.gec { border-left-color: #e5484d; }
+  .bas { display: flex; justify-content: space-between; align-items: center; gap: 0.6vw; margin-bottom: 0.5vw; }
+  .musteri { font-size: 1.55vw; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .kisiler { display: flex; gap: 0.3vw; flex-wrap: wrap; justify-content: flex-end; }
+  .kisi { background: #2a3a57; color: #c9d6ea; font-size: 0.85vw; font-weight: 700; padding: 0.15vw 0.45vw; border-radius: 0.3vw; }
+  .yapi { color: #9fb3d1; font-weight: 600; margin: 0.55vw 0 0.25vw; font-size: 1.1vw; }
+  .satir { display: flex; justify-content: space-between; align-items: center; padding: 0.28vw 0; border-top: 0.07vw solid #22304a; }
+  .satir:first-of-type { border-top: none; }
+  .asama { font-size: 1.15vw; }
+  .rozet { font-size: 0.95vw; font-weight: 700; padding: 0.2vw 0.6vw; border-radius: 1vw; white-space: nowrap; }
+  .devam { background: #1f6f43; color: #d7f5e3; }
+  .sirada { background: #1e4f8f; color: #d8e8ff; }
+  .beklemede { background: #3a4456; color: #c5ccd8; }
+  .tarih { background: #b8860b; color: #fff6dc; }
+  .bugun { background: #e08a00; color: #fff; }
+  .gecikti { background: #c0392b; color: #fff; }
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6vw 2vw;
+    display: flex; justify-content: space-between; color: #6f7d93; font-size: 0.9vw;
+    background: #0f1724;
+  }
+  .aciklama span { margin-left: 1vw; }
+  .aciklama i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; margin-right: 0.3vw; vertical-align: middle; }
+  #hata { color: #e5484d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ENART <span>PROJE PANOSU</span></h1>
+  <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
+</header>
+<main id="pano"></main>
+<footer>
+  <div class="aciklama">
+    <span><i style="background:#1f6f43"></i>Devam</span>
+    <span><i style="background:#1e4f8f"></i>Sırada</span>
+    <span><i style="background:#3a4456"></i>Beklemede</span>
+    <span><i style="background:#b8860b"></i>Planlı tarih</span>
+    <span><i style="background:#c0392b"></i>Tarihi geçti</span>
+  </div>
+  <div><span id="hata"></span> <span id="guncel"></span></div>
+</footer>
+<script>
+  var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  var AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+  function iki(n) { return (n < 10 ? '0' : '') + n; }
+  function kacis(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function saatiGuncelle() {
+    var d = new Date();
+    document.getElementById('saat').textContent = iki(d.getHours()) + ':' + iki(d.getMinutes());
+    document.getElementById('tarih').textContent = d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + d.getFullYear() + ' ' + GUNLER[d.getDay()];
+  }
+
+  function rozet(durum, tarih) {
+    if (tarih) {
+      var p = tarih.split('-');
+      var t = new Date(+p[0], +p[1] - 1, +p[2]);
+      var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+      var yazi = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + ' ' + GUNLER[t.getDay()];
+      if (t < bugun) return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
+      if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün' };
+      return { sinif: 'tarih', yazi: yazi };
+    }
+    var d = (durum || '').toLocaleLowerCase('tr');
+    if (d === 'devam') return { sinif: 'devam', yazi: 'Devam' };
+    if (d === 'sırada') return { sinif: 'sirada', yazi: 'Sırada' };
+    if (d === 'beklemede') return { sinif: 'beklemede', yazi: 'Beklemede' };
+    return { sinif: 'beklemede', yazi: durum || '—' };
+  }
+
+  function ciz(satirlar) {
+    // Boş bırakılan Sorumlu / Müşteri / Yapı hücreleri bir üstteki satırdan devam eder
+    var onceki = { sorumlu: '', musteri: '', yapi: '' };
+    var gruplar = [], indeks = {};
+    satirlar.forEach(function (s) {
+      if (s.musteri) { if (s.musteri !== onceki.musteri) { onceki.yapi = ''; onceki.sorumlu = ''; } onceki.musteri = s.musteri; }
+      if (s.sorumlu) onceki.sorumlu = s.sorumlu;
+      if (s.yapi) onceki.yapi = s.yapi;
+      if (!s.asama && !onceki.musteri) return;
+      var m = onceki.musteri;
+      if (!indeks[m]) { indeks[m] = { musteri: m, kisiler: [], yapilar: [], yIndeks: {} }; gruplar.push(indeks[m]); }
+      var g = indeks[m];
+      onceki.sorumlu.split(/[,\s]+/).forEach(function (k) { if (k && g.kisiler.indexOf(k) < 0) g.kisiler.push(k); });
+      var y = onceki.yapi || '';
+      if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [] }; g.yapilar.push(g.yIndeks[y]); }
+      if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih) });
+    });
+
+    var html = gruplar.map(function (g) {
+      var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
+      return '<div class="kart' + (gec ? ' gec' : '') + '">' +
+        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
+        g.kisiler.map(function (k) { return '<span class="kisi">' + kacis(k) + '</span>'; }).join('') + '</div></div>' +
+        g.yapilar.map(function (y) {
+          return (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
+            y.isler.map(function (i) {
+              return '<div class="satir"><span class="asama">' + kacis(i.asama) + '</span><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+            }).join('');
+        }).join('') + '</div>';
+    }).join('');
+
+    document.getElementById('pano').innerHTML = html;
+    var d = new Date();
+    document.getElementById('guncel').textContent = 'Son güncelleme ' + iki(d.getHours()) + ':' + iki(d.getMinutes());
+    document.getElementById('hata').textContent = '';
+    olcekle();
+  }
+
+  // Kartlar ekrana sığmazsa yazıyı biraz küçült
+  function olcekle() {
+    var main = document.getElementById('pano');
+    var z = 1;
+    main.style.zoom = 1;
+    while (z > 0.55 && main.scrollWidth > main.clientWidth + 2) {
+      z -= 0.05;
+      main.style.zoom = z.toFixed(2);
+    }
+  }
+
+  // Veriler Google E-Tablolar'daki "Proje Panosu" tablosundan, Apps Script üzerinden gelir
+  var VERI_ADRESI = 'https://script.google.com/macros/s/AKfycbwCP40AmS-89pzXfDKwGVaJaZLNJchX0Cl5l7qvyS2BOLSekTdWXDECUEHJWVrlkoppPQ/exec';
+
+  function hataGoster() {
+    document.getElementById('hata').textContent = 'Bağlantı sorunu, tekrar denenecek ·';
+  }
+
+  function veriyiAl() {
+    if (window.ORNEK_VERI) { ciz(window.ORNEK_VERI); return; }
+    fetch(VERI_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (veri) { ciz(veri.satirlar || []); })
+      .catch(hataGoster);
+  }
+
+  saatiGuncelle();
+  setInterval(saatiGuncelle, 15000);
+  veriyiAl();
+  setInterval(veriyiAl, 2 * 60 * 1000);          // tablo 2 dakikada bir okunur
+  setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
+</script>
+</body>
+</html>
