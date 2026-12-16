@@ -115,6 +115,17 @@
     return { sinif: 'beklemede', yazi: durum || '—' };
   }
 
+  // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda
+  var ONCELIK = { gecikti: 0, bugun: 0, devam: 1, tarih: 2, sirada: 3, beklemede: 4 };
+  var KISILER = {};
+
+  function kisiRozeti(k) {
+    var bilgi = KISILER[k] || KISILER[k.toLocaleUpperCase('tr')];
+    var stil = bilgi ? ' style="background:' + bilgi.renk + ';color:' + bilgi.yazi + '"' : '';
+    var baslik = bilgi && bilgi.ad ? ' title="' + kacis(bilgi.ad) + '"' : '';
+    return '<span class="kisi"' + stil + baslik + '>' + kacis(k) + '</span>';
+  }
+
   function ciz(satirlar) {
     // Boş bırakılan Sorumlu / Müşteri / Yapı hücreleri bir üstteki satırdan devam eder
     var onceki = { sorumlu: '', musteri: '', yapi: '' };
@@ -133,11 +144,26 @@
       if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih) });
     });
 
+    // Sıralama: en aktif işler başa, beklemede olanlar sona
+    gruplar.forEach(function (g, gi) {
+      g.sira = gi;
+      g.yapilar.forEach(function (y, yi) {
+        y.sira = yi;
+        y.isler.forEach(function (is, ii) { is.sira = ii; });
+        y.isler.sort(function (a, b) { return ONCELIK[a.r.sinif] - ONCELIK[b.r.sinif] || a.sira - b.sira; });
+        y.oncelik = y.isler.length ? ONCELIK[y.isler[0].r.sinif] : 9;
+      });
+      g.yapilar.sort(function (a, b) { return a.oncelik - b.oncelik || a.sira - b.sira; });
+      g.oncelik = g.yapilar.length ? g.yapilar[0].oncelik : 9;
+      g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 1; }).length; }, 0);
+    });
+    gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
+
     var html = gruplar.map(function (g) {
       var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
       return '<div class="kart' + (gec ? ' gec' : '') + '">' +
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
-        g.kisiler.map(function (k) { return '<span class="kisi">' + kacis(k) + '</span>'; }).join('') + '</div></div>' +
+        g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
           return (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
             y.isler.map(function (i) {
@@ -181,10 +207,10 @@
   }
 
   function veriyiAl() {
-    if (window.ORNEK_VERI) { ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); return; }
+    if (window.ORNEK_VERI) { KISILER = window.ORNEK_KISILER || {}; ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); return; }
     fetch(VERI_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
-      .then(function (veri) { ciz(veri.satirlar || []); kurCiz(veri.kur); })
+      .then(function (veri) { KISILER = veri.kisiler || {}; ciz(veri.satirlar || []); kurCiz(veri.kur); })
       .catch(hataGoster);
   }
 
