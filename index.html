@@ -19,13 +19,17 @@
   }
   h1 { font-size: 2.2vw; letter-spacing: 0.08em; font-weight: 700; }
   .marka { display: flex; align-items: center; gap: 1.4vw; }
-  .marka img { height: 3vw; width: auto; }
+  .marka img { height: 3.2vw; width: auto; }
   h1 { color: #f0a03c; }
   header { align-items: center; }
   .kur { display: flex; gap: 2vw; align-items: center; }
   .kur .doviz { text-align: center; }
   .kur .doviz b { display: block; font-size: 1.7vw; font-weight: 600; line-height: 1.1; }
   .kur .doviz small { font-size: 0.85vw; color: #9aa7bb; letter-spacing: 0.08em; }
+  .piyasa { display: flex; align-items: center; gap: 2vw; }
+  .altin { border-left: 0.1vw solid #2c3b55; padding-left: 2vw; text-align: center; }
+  .altin b { display: block; font-size: 1.7vw; font-weight: 600; line-height: 1.1; color: #f5c451; }
+  .altin small { display: block; font-size: 0.85vw; color: #9aa7bb; letter-spacing: 0.08em; }
   .kur .kaynak { font-size: 0.8vw; color: #6f7d93; line-height: 1.3; }
   .saat { text-align: right; }
   .saat b { font-size: 2.4vw; font-weight: 600; display: block; line-height: 1; }
@@ -43,7 +47,10 @@
   .musteri { font-size: 1.55vw; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
   .kisiler { display: flex; gap: 0.3vw; flex-wrap: wrap; justify-content: flex-end; }
   .kisi { background: #2a3a57; color: #c9d6ea; font-size: 0.85vw; font-weight: 700; padding: 0.15vw 0.45vw; border-radius: 0.3vw; }
-  .yapi { color: #9fb3d1; font-weight: 600; margin: 0.55vw 0 0.25vw; font-size: 1.1vw; }
+  .yapi-blok { margin-top: 0.6vw; border-left: 0.25vw solid #4a6a9c; background: #1b2840; border-radius: 0 0.35vw 0.35vw 0; padding: 0.1vw 0 0.2vw; }
+  .yapi { color: #f0c27a; font-weight: 700; font-size: 0.95vw; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.35vw 0.8vw 0.25vw; }
+  .yapi-blok .satir { padding-left: 1.4vw; padding-right: 0.6vw; }
+  .yapi-blok .satir:first-of-type, .yapi + .satir { border-top: none; }
   .satir { display: flex; justify-content: space-between; align-items: center; padding: 0.28vw 0; border-top: 0.07vw solid #22304a; }
   .satir:first-of-type { border-top: none; }
   .asama { font-size: 1.15vw; }
@@ -66,8 +73,8 @@
 </head>
 <body>
 <header>
-  <div class="marka"><img src="https://enartyapi.com/images/enart_logo_white.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"><h1>PROJE PANOSU</h1></div>
-  <div id="kur" class="kur"></div>
+  <div class="marka"><img src="https://enartyapi.com/images/enart_logo_white.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"></div>
+  <div class="piyasa"><div id="kur" class="kur"></div><div id="altin" class="doviz altin"></div></div>
   <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
 </header>
 <main id="pano"></main>
@@ -165,10 +172,10 @@
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
         g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
-          return (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
+          return '<div class="yapi-blok">' + (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
             y.isler.map(function (i) {
               return '<div class="satir"><span class="asama">' + kacis(i.asama) + '</span><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
-            }).join('');
+            }).join('') + '</div>';
         }).join('') + '</div>';
     }).join('');
 
@@ -206,11 +213,21 @@
     }).join('') + '<div class="kaynak">TCMB döviz satış<br>' + kacis(kur.tarih || '') + '</div>';
   }
 
+  function altinCiz(altin) {
+    var kutu = document.getElementById('altin');
+    if (!altin || !altin.satis) { kutu.innerHTML = ''; return; }
+    var deger = Number(altin.satis).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var degisim = altin.degisim || '';
+    var renk = degisim.indexOf('-') >= 0 ? '#ff8a80' : '#7ee2a8';
+    kutu.innerHTML = '<small>GRAM ALTIN</small><b>' + deger + ' ₺</b>' +
+      (degisim ? '<small style="color:' + renk + '">' + kacis(degisim) + '</small>' : '');
+  }
+
   function veriyiAl() {
-    if (window.ORNEK_VERI) { KISILER = window.ORNEK_KISILER || {}; ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); return; }
+    if (window.ORNEK_VERI) { KISILER = window.ORNEK_KISILER || {}; ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); altinCiz(window.ORNEK_ALTIN); return; }
     fetch(VERI_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
-      .then(function (veri) { KISILER = veri.kisiler || {}; ciz(veri.satirlar || []); kurCiz(veri.kur); })
+      .then(function (veri) { KISILER = veri.kisiler || {}; ciz(veri.satirlar || []); kurCiz(veri.kur); altinCiz(veri.altin); })
       .catch(hataGoster);
   }
 
@@ -219,6 +236,15 @@
   veriyiAl();
   setInterval(veriyiAl, 2 * 60 * 1000);          // tablo 2 dakikada bir okunur
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
+
+  // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
+  var SURUM = '4';
+  setInterval(function () {
+    fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (c) { return c.ok ? c.text() : SURUM; })
+      .then(function (s) { if (s.trim() && s.trim() !== SURUM) location.reload(); })
+      .catch(function () {});
+  }, 5 * 60 * 1000);
 </script>
 </body>
 </html>
