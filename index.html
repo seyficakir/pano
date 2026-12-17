@@ -265,16 +265,20 @@
   setInterval(saatiGuncelle, 15000);
   veriyiAl();
   setInterval(veriyiAl, 2 * 60 * 1000);          // tablo 2 dakikada bir okunur
-  setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
+  setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '13';
+  var SURUM = '14';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
-      .then(function (s) { if (s.trim() && s.trim() !== SURUM) location.reload(); })
+      .then(function (s) {
+        s = s.trim();
+        // Önbellekteki eski sayfa gelmesin diye adrese sürüm numarası eklenerek açılır
+        if (s && s !== SURUM) location.replace(location.pathname + '?surum=' + encodeURIComponent(s));
+      })
       .catch(function () {});
-  }, 5 * 60 * 1000);
+  }, 2 * 60 * 1000);
 
   // --- Radyo: Fenomen Türk (oynat / durdur) ---
   var RADYO_ADRESI = 'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8';
