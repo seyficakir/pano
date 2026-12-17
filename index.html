@@ -88,6 +88,11 @@
   .saat b { font-size: 2.9vw; }
   .saat small { display: block; font-size: 1.15vw; }
   footer { align-items: center; white-space: nowrap; }
+  footer .sag { display: flex; align-items: center; gap: 1vw; }
+  .radyo { font: inherit; font-size: 1.1vw; font-weight: 700; color: #fff; background: #2a3a57; border: 0.12vw solid #3d5480;
+           border-radius: 2vw; padding: 0.35vw 1.1vw; cursor: pointer; }
+  .radyo:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .radyo.caliyor { background: #c2410c; border-color: #f0a03c; }
 </style>
 </head>
 <body>
@@ -105,7 +110,7 @@
     <span><i style="background:#b8860b"></i>Planlı tarih</span>
     <span><i style="background:#c0392b"></i>Tarihi geçti</span>
   </div>
-  <div><span id="hata"></span> <span id="guncel"></span></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><button id="radyo" class="radyo" autofocus>▶ Fenomen Türk</button></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -260,13 +265,61 @@
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '8';
+  var SURUM = '9';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
       .then(function (s) { if (s.trim() && s.trim() !== SURUM) location.reload(); })
       .catch(function () {});
   }, 5 * 60 * 1000);
+
+  // --- Radyo: Fenomen Türk (oynat / durdur) ---
+  var RADYO_ADRESI = 'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8';
+  var radyoSes = null, radyoHls = null;
+  var radyoDugme = document.getElementById('radyo');
+
+  function radyoDurumu(caliyor, yazi) {
+    radyoDugme.classList.toggle('caliyor', caliyor);
+    radyoDugme.textContent = yazi || (caliyor ? '❚❚ Durdur' : '▶ Fenomen Türk');
+  }
+
+  function radyoBaslat() {
+    radyoSes = new Audio();
+    radyoSes.addEventListener('playing', function () { radyoDurumu(true); });
+    radyoSes.addEventListener('error', function () { radyoDurumu(false, '▶ Radyo bağlanamadı, tekrar dene'); });
+    if (radyoSes.canPlayType('application/vnd.apple.mpegurl')) {
+      radyoSes.src = RADYO_ADRESI;
+      radyoSes.play().catch(function () { radyoDurumu(false); });
+    } else {
+      // Tarayıcı bu yayın türünü kendisi çalamıyorsa hls.js yardımcı kütüphanesini yükle
+      var kutuphane = document.createElement('script');
+      kutuphane.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      kutuphane.onload = function () {
+        if (!window.Hls || !Hls.isSupported()) { radyoDurumu(false, '▶ Bu tarayıcı radyoyu çalamıyor'); return; }
+        radyoHls = new Hls();
+        radyoHls.loadSource(RADYO_ADRESI);
+        radyoHls.attachMedia(radyoSes);
+        radyoHls.on(Hls.Events.MANIFEST_PARSED, function () { radyoSes.play().catch(function () { radyoDurumu(false); }); });
+        radyoHls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) radyoDurdur('▶ Radyo bağlanamadı, tekrar dene'); });
+      };
+      kutuphane.onerror = function () { radyoDurumu(false, '▶ Radyo yüklenemedi'); };
+      document.head.appendChild(kutuphane);
+    }
+    radyoDurumu(true, '… Bağlanıyor');
+  }
+
+  function radyoDurdur(yazi) {
+    if (radyoHls) { radyoHls.destroy(); radyoHls = null; }
+    if (radyoSes) { radyoSes.pause(); radyoSes.removeAttribute('src'); radyoSes.load(); radyoSes = null; }
+    radyoDurumu(false, yazi);
+  }
+
+  radyoDugme.addEventListener('click', function () { if (radyoSes) radyoDurdur(); else radyoBaslat(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'MediaPlayPause' || e.key === 'MediaPlay' || e.key === 'MediaStop' || e.key === 'MediaPause') {
+      e.preventDefault(); radyoDugme.click();
+    }
+  });
 </script>
 </body>
 </html>
