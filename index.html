@@ -130,11 +130,7 @@
       var t = new Date(+p[0], +p[1] - 1, +p[2]);
       var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
       var yazi = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + ' ' + GUNLER[t.getDay()];
-      if (t < bugun) {
-        // Tarihi geçmiş ama durumu "Devam" ise iş başlamış demektir: yeşil göster
-        if ((durum || '').toLocaleLowerCase('tr') === 'devam') return { sinif: 'devam', yazi: 'Devam' };
-        return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
-      }
+      if (t < bugun) return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
       if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün' };
       return { sinif: 'tarih', yazi: yazi };
     }
@@ -264,7 +260,7 @@
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '7';
+  var SURUM = '8';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
