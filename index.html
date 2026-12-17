@@ -93,14 +93,13 @@
            border-radius: 2vw; padding: 0.35vw 1.1vw; cursor: pointer; }
   .radyo:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
   .radyo.caliyor { background: #c2410c; border-color: #f0a03c; }
-  /* Renkli logo koyu zeminde okunmadığı için açık renkli bir plaka üzerinde */
-  .marka { background: #f4f6fa; padding: 0.55vw 1vw; border-radius: 0.5vw; }
-  .marka img { height: 2.6vw; }
+  /* Logo: amblem renkli, yazılar beyaz (logo.png) */
+  .marka img { height: 3vw; }
 </style>
 </head>
 <body>
 <header>
-  <div class="marka"><img src="https://enartyapi.com/images/enart_logo.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"></div>
+  <div class="marka"><img src="logo.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"></div>
   <div class="piyasa"><div id="kur" class="kur"></div><div id="altin" class="doviz altin"></div></div>
   <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
 </header>
@@ -268,7 +267,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '14';
+  var SURUM = '15';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
