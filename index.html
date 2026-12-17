@@ -58,12 +58,15 @@
   .satir:first-of-type { border-top: none; }
   .asama { font-size: 1.49vw; }
   .rozet { font-size: 1.23vw; font-weight: 700; padding: 0.2vw 0.6vw; border-radius: 1vw; white-space: nowrap; }
-  .devam { background: #1f6f43; color: #d7f5e3; }
-  .sirada { background: #1e4f8f; color: #d8e8ff; }
+  /* Durum renkleri: her durum ayrı bir renk ailesinde */
+  .devam { background: #1f8a4c; color: #eafff2; }
+  .sirada { background: #2563c4; color: #eaf2ff; }
+  .siparis-verildi { background: #7c4dcc; color: #f3edff; }
+  .siparis-verilmedi { background: #d4621f; color: #fff4ec; }
   .beklemede { background: #3a4456; color: #c5ccd8; }
-  .tarih { background: #b8860b; color: #fff6dc; }
-  .bugun { background: #e08a00; color: #fff; }
-  .gecikti { background: #c0392b; color: #fff; }
+  .tarih { background: #0e8a96; color: #e8feff; }
+  .bugun { background: #f2c230; color: #1a1a1a; }
+  .gecikti { background: #d03a2f; color: #ffffff; }
   footer {
     position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6vw 2vw;
     display: flex; justify-content: space-between; color: #6f7d93; font-size: 1.17vw;
@@ -113,6 +116,9 @@
   main { height: calc(100% - 11.6vw); }
   .satir.yuzdeli { padding-top: 0.2vw; padding-bottom: 0.2vw; }
   .ilerleme { margin-top: 0.15vw; }
+  .aciklama { font-size: 1vw; }
+  .aciklama span { margin-left: 0.8vw; }
+  .aciklama span:first-child { margin-left: 0; }
 </style>
 </head>
 <body>
@@ -124,11 +130,14 @@
 <main id="pano"></main>
 <footer>
   <div class="aciklama">
-    <span><i style="background:#1f6f43"></i>Devam</span>
-    <span><i style="background:#1e4f8f"></i>Sırada</span>
+    <span><i style="background:#1f8a4c"></i>Devam</span>
+    <span><i style="background:#2563c4"></i>Sırada</span>
+    <span><i style="background:#7c4dcc"></i>Sipariş verildi</span>
+    <span><i style="background:#d4621f"></i>Sipariş verilmedi</span>
     <span><i style="background:#3a4456"></i>Beklemede</span>
-    <span><i style="background:#b8860b"></i>Planlı tarih</span>
-    <span><i style="background:#c0392b"></i>Tarihi geçti</span>
+    <span><i style="background:#0e8a96"></i>Planlı tarih</span>
+    <span><i style="background:#f2c230"></i>Bugün</span>
+    <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
   </div>
   <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button></span></div>
 </footer>
@@ -163,11 +172,13 @@
     if (d === 'devam') return { sinif: 'devam', yazi: 'Devam' };
     if (d === 'sırada') return { sinif: 'sirada', yazi: 'Sırada' };
     if (d === 'beklemede') return { sinif: 'beklemede', yazi: 'Beklemede' };
+    if (d === 'sipariş verildi') return { sinif: 'siparis-verildi', yazi: 'Sipariş verildi' };
+    if (d === 'sipariş verilmedi') return { sinif: 'siparis-verilmedi', yazi: 'Sipariş verilmedi' };
     return { sinif: 'beklemede', yazi: durum || '—' };
   }
 
   // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda
-  var ONCELIK = { gecikti: 0, bugun: 0, devam: 1, tarih: 2, sirada: 3, beklemede: 4 };
+  var ONCELIK = { gecikti: 0, bugun: 0, 'siparis-verilmedi': 1, devam: 2, tarih: 3, 'siparis-verildi': 3, sirada: 4, beklemede: 5 };
   var KISILER = {};
 
   function kisiRozeti(k) {
@@ -206,7 +217,7 @@
       });
       g.yapilar.sort(function (a, b) { return a.oncelik - b.oncelik || a.sira - b.sira; });
       g.oncelik = g.yapilar.length ? g.yapilar[0].oncelik : 9;
-      g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 1; }).length; }, 0);
+      g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 2; }).length; }, 0);
     });
     gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
 
@@ -293,7 +304,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '18';
+  var SURUM = '19';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
