@@ -95,6 +95,13 @@
   .radyo.caliyor { background: #c2410c; border-color: #f0a03c; }
   /* Logo: amblem renkli, yazılar beyaz (logo.png) */
   .marka img { height: 3vw; }
+  /* Beklemedeki projeler bölümü */
+  .ayrac { column-span: all; display: flex; align-items: center; gap: 1vw; margin: 0.4vw 0 1.1vw; color: #7f8ba0;
+           font-size: 1.05vw; font-weight: 700; letter-spacing: 0.15em; }
+  .ayrac::before, .ayrac::after { content: ''; flex: 1; height: 0.12vw; background: #2c3b55; }
+  .kart.bekleyen { opacity: 0.72; border-left-color: #4a5568; background: #141d2d; }
+  /* Radyo düğmeleri */
+  .radyolar { display: flex; gap: 0.6vw; }
 </style>
 </head>
 <body>
@@ -112,7 +119,7 @@
     <span><i style="background:#b8860b"></i>Planlı tarih</span>
     <span><i style="background:#c0392b"></i>Tarihi geçti</span>
   </div>
-  <div class="sag"><span id="hata"></span> <span id="guncel"></span><button id="radyo" class="radyo" autofocus>▶ Fenomen Türk</button></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button></span></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -192,9 +199,14 @@
     });
     gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
 
+    var ayracKondu = false;
     var html = gruplar.map(function (g) {
       var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
-      return '<div class="kart' + (gec ? ' gec' : '') + '">' +
+      // Tüm işleri beklemede olan projeler ayrı bir bölümde, soluk gösterilir
+      var bekleyen = g.oncelik === ONCELIK.beklemede;
+      var ayrac = '';
+      if (bekleyen && !ayracKondu) { ayracKondu = true; ayrac = '<div class="ayrac"><span>BEKLEMEDEKİ PROJELER</span></div>'; }
+      return ayrac + '<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + '">' +
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
         g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
@@ -267,7 +279,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '15';
+  var SURUM = '16';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -279,10 +291,13 @@
       .catch(function () {});
   }, 2 * 60 * 1000);
 
-  // --- Radyo: Fenomen Türk (oynat / durdur) ---
-  var RADYO_ADRESI = 'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8';
-  var radyoSes = null, radyoHls = null;
-  var radyoDugme = document.getElementById('radyo');
+  // --- Radyo: iki kanal, oynat / durdur / kanal değiştir ---
+  var KANALLAR = [
+    { ad: 'Fenomen Türk', adres: 'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8', hls: true },
+    { ad: 'Joy FM', adres: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_FM.mp3', hls: false }
+  ];
+  var radyoSes = null, radyoHls = null, calanKanal = -1, sonKanal = 0;
+  var radyoDugmeleri = Array.prototype.slice.call(document.querySelectorAll('.radyo'));
 
   // hls.js yardımcı kütüphanesi baştan yüklenir; tuşa basıldığı anda hazır olsun
   (function () {
@@ -291,76 +306,94 @@
     document.head.appendChild(k);
   })();
 
-  function radyoDurumu(caliyor, yazi) {
-    radyoDugme.classList.toggle('caliyor', caliyor);
-    radyoDugme.textContent = yazi || (caliyor ? '❚❚ Durdur' : '▶ Fenomen Türk');
+  function dugmeleriGuncelle(kanal, yazi) {
+    radyoDugmeleri.forEach(function (d, i) {
+      var bu = i === kanal;
+      d.classList.toggle('caliyor', bu && !yazi);
+      d.textContent = bu && yazi ? yazi : (bu && calanKanal === i ? '❚❚ ' + KANALLAR[i].ad : '▶ ' + KANALLAR[i].ad);
+    });
   }
 
-  function radyoBaslat() {
+  function radyoBaslat(kanal) {
+    var k = KANALLAR[kanal];
+    calanKanal = kanal; sonKanal = kanal;
     radyoSes = document.createElement('audio');
     radyoSes.preload = 'auto';
     document.body.appendChild(radyoSes);
-    radyoSes.addEventListener('playing', function () { radyoDurumu(true); });
+    radyoSes.addEventListener('playing', function () { dugmeleriGuncelle(calanKanal); });
     radyoSes.addEventListener('error', function () {
       var kod = radyoSes && radyoSes.error ? radyoSes.error.code : '?';
       var onceki = radyoSes && radyoSes.dataset.yedek ? radyoSes.dataset.yedek + ' / ' : '';
-      radyoDurdur('▶ Bağlanamadı (' + onceki + 'oynatıcı ' + kod + '), tekrar dene');
+      radyoDurdur('▶ Bağlanamadı (' + onceki + 'oynatıcı ' + kod + ')');
     });
-    radyoDurumu(true, '… Bağlanıyor');
+    dugmeleriGuncelle(kanal, '… Bağlanıyor');
 
-    if (window.Hls && Hls.isSupported()) {
-      // Önce hls.js: Android TV tarayıcılarında en sorunsuz yol
+    if (k.hls && window.Hls && Hls.isSupported()) {
       radyoHls = new Hls({ liveSyncDurationCount: 3 });
       radyoHls.on(Hls.Events.ERROR, function (e, d) {
         if (!d.fatal) return;
         var kod = d.response && d.response.code !== undefined ? ' ' + d.response.code : '';
-        // hls.js yayına ulaşamazsa tarayıcının kendi oynatıcısını dene (CORS gerektirmez)
+        // hls.js yayına ulaşamazsa tarayıcının kendi oynatıcısını dene
         if (radyoSes && !radyoSes.dataset.yedek && radyoSes.canPlayType('application/vnd.apple.mpegurl')) {
           radyoSes.dataset.yedek = d.details + kod;
           radyoHls.destroy(); radyoHls = null;
-          radyoSes.src = RADYO_ADRESI;
+          radyoSes.src = k.adres;
           var p2 = radyoSes.play();
           if (p2 && p2.catch) p2.catch(function (h) {
             if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + d.details + kod + ' / ' + (h && h.name || 'hata') + ')');
           });
           return;
         }
-        radyoDurdur('▶ Bağlanamadı (' + d.details + kod + '), tekrar dene');
+        radyoDurdur('▶ Bağlanamadı (' + d.details + kod + ')');
       });
-      radyoHls.loadSource(RADYO_ADRESI);
+      radyoHls.loadSource(k.adres);
       radyoHls.attachMedia(radyoSes);
-    } else if (radyoSes.canPlayType('application/vnd.apple.mpegurl')) {
-      radyoSes.src = RADYO_ADRESI;
     } else {
-      radyoDurdur('▶ Bu tarayıcı radyoyu çalamıyor');
-      return;
+      radyoSes.src = k.adres;   // MP3 yayınlar ve hls.js olmayan durumlar
     }
     // play() tuşa basıldığı anda çağrılmalı; yoksa tarayıcı "otomatik oynatma" sayıp engeller
     var p = radyoSes.play();
     if (p && p.catch) p.catch(function (h) {
-      // Yedek oynatıcıya geçerken ilk deneme "AbortError" ile kesilir; bu bir hata değil
-      if (h && h.name === 'AbortError') return;
+      if (h && h.name === 'AbortError') return;   // yedek oynatıcıya geçerken olur, hata değil
       if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + (h && h.name || 'hata') + ')');
     });
   }
 
   function radyoDurdur(yazi) {
+    var kanal = calanKanal;
     if (radyoHls) { radyoHls.destroy(); radyoHls = null; }
     if (radyoSes) { radyoSes.pause(); radyoSes.removeAttribute('src'); radyoSes.load(); radyoSes.remove(); radyoSes = null; }
-    radyoDurumu(false, yazi);
+    calanKanal = -1;
+    dugmeleriGuncelle(kanal, yazi);
   }
 
-  function radyoAcKapa() { if (radyoSes) radyoDurdur(); else radyoBaslat(); }
+  // Bir kanala basınca: o kanal çalıyorsa durur, değilse (diğerini durdurup) o kanal başlar
+  function kanalaBas(kanal) {
+    if (calanKanal === kanal) { radyoDurdur(); return; }
+    if (radyoSes) radyoDurdur();
+    radyoBaslat(kanal);
+  }
 
-  radyoDugme.addEventListener('click', function (e) { e.stopPropagation(); radyoAcKapa(); });
-  // Kumanda: OK / Enter tuşu, ya da oynat-duraklat tuşu sayfanın neresindeyse radyoyu açıp kapatır
+  radyoDugmeleri.forEach(function (d, i) {
+    d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
+  });
+
+  // Kumanda: sol/sağ ok kanallar arasında gezer; OK seçili kanalı açar/kapatır.
+  // Hiçbir düğme seçili değilken OK veya oynat/duraklat tuşu son kanalı açar/kapatır.
   document.addEventListener('keydown', function (e) {
     var k = e.key;
-    if (k === 'Enter' || k === ' ' || k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || k === 'MediaStop' || e.keyCode === 23 || e.keyCode === 66) {
-      if (document.activeElement === radyoDugme && (k === 'Enter' || k === ' ')) return; // düğmenin kendi tıklaması çalışır
+    var odak = radyoDugmeleri.indexOf(document.activeElement);
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && odak >= 0) {
       e.preventDefault();
-      radyoAcKapa();
+      radyoDugmeleri[(odak + (k === 'ArrowRight' ? 1 : radyoDugmeleri.length - 1)) % radyoDugmeleri.length].focus();
+      return;
     }
+    var medya = k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || k === 'MediaStop';
+    var tamam = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    if (!medya && !tamam) return;
+    if (tamam && odak >= 0) return;   // düğmenin kendi tıklaması çalışır
+    e.preventDefault();
+    kanalaBas(calanKanal >= 0 ? calanKanal : sonKanal);
   });
 </script>
 </body>
