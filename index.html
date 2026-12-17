@@ -72,6 +72,22 @@
   .aciklama span { margin-left: 1vw; }
   .aciklama i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; margin-right: 0.3vw; vertical-align: middle; }
   #hata { color: #e5484d; }
+
+  /* --- Başlık satırı: TV'de satır kaymasın --- */
+  header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 1.6vw; padding: 1.1vw 2vw 0.9vw; }
+  .marka img { height: 3vw; max-width: 22vw; object-fit: contain; }
+  .piyasa { justify-content: center; gap: 1.6vw; min-width: 0; }
+  .kur { gap: 1.6vw; }
+  .kur .doviz b, .altin b { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 1.85vw; }
+  .kur .doviz small, .altin small { display: block; white-space: nowrap; font-size: 1vw; }
+  .kur .kaynak { white-space: nowrap; font-size: 0.9vw; }
+  .altin { padding-left: 1.6vw; }
+  .sembol { flex: none; width: 1.7vw; height: 1.7vw; font-size: 1vw; margin-right: 0.4vw; }
+  .kulce { flex: none; width: 2vw; height: 1.3vw; margin-right: 0.45vw; }
+  .saat { white-space: nowrap; }
+  .saat b { font-size: 2.9vw; }
+  .saat small { display: block; font-size: 1.15vw; }
+  footer { align-items: center; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -114,7 +130,11 @@
       var t = new Date(+p[0], +p[1] - 1, +p[2]);
       var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
       var yazi = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + ' ' + GUNLER[t.getDay()];
-      if (t < bugun) return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
+      if (t < bugun) {
+        // Tarihi geçmiş ama durumu "Devam" ise iş başlamış demektir: yeşil göster
+        if ((durum || '').toLocaleLowerCase('tr') === 'devam') return { sinif: 'devam', yazi: 'Devam' };
+        return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
+      }
       if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün' };
       return { sinif: 'tarih', yazi: yazi };
     }
@@ -244,7 +264,7 @@
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '6';
+  var SURUM = '7';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
