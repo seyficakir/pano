@@ -265,7 +265,7 @@
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '11';
+  var SURUM = '12';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -332,6 +332,8 @@
     // play() tuşa basıldığı anda çağrılmalı; yoksa tarayıcı "otomatik oynatma" sayıp engeller
     var p = radyoSes.play();
     if (p && p.catch) p.catch(function (h) {
+      // Yedek oynatıcıya geçerken ilk deneme "AbortError" ile kesilir; bu bir hata değil
+      if (h && h.name === 'AbortError') return;
       if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + (h && h.name || 'hata') + ')');
     });
   }
