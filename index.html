@@ -216,17 +216,14 @@
       if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih), yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
 
-    // Sıralama: en aktif işler başa, beklemede olanlar sona
+    // Sıralama: en aktif projeler başa, beklemede olanlar sona
     gruplar.forEach(function (g, gi) {
       g.sira = gi;
-      g.yapilar.forEach(function (y, yi) {
-        y.sira = yi;
-        y.isler.forEach(function (is, ii) { is.sira = ii; });
-        y.isler.sort(function (a, b) { return ONCELIK[a.r.sinif] - ONCELIK[b.r.sinif] || a.sira - b.sira; });
-        y.oncelik = y.isler.length ? ONCELIK[y.isler[0].r.sinif] : 9;
+      // Proje içindeki yapılar ve aşamalar tablodaki sırasıyla kalır; sadece projenin önceliği hesaplanır
+      g.yapilar.forEach(function (y) {
+        y.oncelik = y.isler.reduce(function (en, i) { return Math.min(en, ONCELIK[i.r.sinif]); }, 9);
       });
-      g.yapilar.sort(function (a, b) { return a.oncelik - b.oncelik || a.sira - b.sira; });
-      g.oncelik = g.yapilar.length ? g.yapilar[0].oncelik : 9;
+      g.oncelik = g.yapilar.reduce(function (en, y) { return Math.min(en, y.oncelik); }, 9);
       g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 2; }).length; }, 0);
     });
     gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
@@ -329,7 +326,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '21';
+  var SURUM = '22';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
