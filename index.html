@@ -102,6 +102,17 @@
   .kart.bekleyen { opacity: 0.72; border-left-color: #4a5568; background: #141d2d; }
   /* Radyo düğmeleri */
   .radyolar { display: flex; gap: 0.6vw; }
+  /* Tamamlanma çubuğu */
+  .satir .sol { flex: 1; min-width: 0; margin-right: 1vw; }
+  .ilerleme { display: flex; align-items: center; gap: 0.6vw; margin-top: 0.25vw; }
+  .ilerleme .cubuk { flex: 1; height: 0.45vw; background: #2a3650; border-radius: 0.3vw; overflow: hidden; }
+  .ilerleme .cubuk i { display: block; height: 100%; background: linear-gradient(90deg, #2f8f5b, #4fd18b); border-radius: 0.3vw; }
+  .ilerleme .cubuk i.tam { background: #4fd18b; }
+  .ilerleme b { font-size: 1vw; color: #9fe3bb; font-weight: 700; min-width: 3.2vw; text-align: right; }
+  /* Kartlar alt satırın (radyo düğmeleri) altına girmesin */
+  main { height: calc(100% - 11.6vw); }
+  .satir.yuzdeli { padding-top: 0.2vw; padding-bottom: 0.2vw; }
+  .ilerleme { margin-top: 0.15vw; }
 </style>
 </head>
 <body>
@@ -181,7 +192,7 @@
       onceki.sorumlu.split(/[,\s]+/).forEach(function (k) { if (k && g.kisiler.indexOf(k) < 0) g.kisiler.push(k); });
       var y = onceki.yapi || '';
       if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [] }; g.yapilar.push(g.yIndeks[y]); }
-      if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih) });
+      if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih), yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
 
     // Sıralama: en aktif işler başa, beklemede olanlar sona
@@ -212,7 +223,10 @@
         g.yapilar.map(function (y) {
           return '<div class="yapi-blok">' + (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
             y.isler.map(function (i) {
-              return '<div class="satir"><span class="asama">' + kacis(i.asama) + '</span><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+              // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
+              var cubuk = i.yuzde === null ? '' :
+                '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
+              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + '"><div class="sol"><span class="asama">' + kacis(i.asama) + '</span>' + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
             }).join('') + '</div>';
         }).join('') + '</div>';
     }).join('');
@@ -279,7 +293,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '16';
+  var SURUM = '18';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
