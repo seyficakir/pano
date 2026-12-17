@@ -265,7 +265,7 @@
   setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '10';
+  var SURUM = '11';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -297,7 +297,8 @@
     radyoSes.addEventListener('playing', function () { radyoDurumu(true); });
     radyoSes.addEventListener('error', function () {
       var kod = radyoSes && radyoSes.error ? radyoSes.error.code : '?';
-      radyoDurdur('▶ Bağlanamadı (' + kod + '), tekrar dene');
+      var onceki = radyoSes && radyoSes.dataset.yedek ? radyoSes.dataset.yedek + ' / ' : '';
+      radyoDurdur('▶ Bağlanamadı (' + onceki + 'oynatıcı ' + kod + '), tekrar dene');
     });
     radyoDurumu(true, '… Bağlanıyor');
 
@@ -305,7 +306,20 @@
       // Önce hls.js: Android TV tarayıcılarında en sorunsuz yol
       radyoHls = new Hls({ liveSyncDurationCount: 3 });
       radyoHls.on(Hls.Events.ERROR, function (e, d) {
-        if (d.fatal) radyoDurdur('▶ Bağlanamadı (' + d.details + '), tekrar dene');
+        if (!d.fatal) return;
+        var kod = d.response && d.response.code !== undefined ? ' ' + d.response.code : '';
+        // hls.js yayına ulaşamazsa tarayıcının kendi oynatıcısını dene (CORS gerektirmez)
+        if (radyoSes && !radyoSes.dataset.yedek && radyoSes.canPlayType('application/vnd.apple.mpegurl')) {
+          radyoSes.dataset.yedek = d.details + kod;
+          radyoHls.destroy(); radyoHls = null;
+          radyoSes.src = RADYO_ADRESI;
+          var p2 = radyoSes.play();
+          if (p2 && p2.catch) p2.catch(function (h) {
+            if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + d.details + kod + ' / ' + (h && h.name || 'hata') + ')');
+          });
+          return;
+        }
+        radyoDurdur('▶ Bağlanamadı (' + d.details + kod + '), tekrar dene');
       });
       radyoHls.loadSource(RADYO_ADRESI);
       radyoHls.attachMedia(radyoSes);
