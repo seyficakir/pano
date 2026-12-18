@@ -143,6 +143,23 @@
   .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
   .yukari { color: #7ee2a8; }
   .asagi { color: #ff8a80; }
+  /* NTV canlı yayın kutusu: proje kartlarının sonunda, genelde sağ altta */
+  #kartlar { display: contents; }
+  .tv-kart { padding: 0.6vw; }
+  .tv-bas { font-size: 1vw; font-weight: 800; letter-spacing: 0.1em; color: #c5ccd8; margin: 0 0 0.4vw 0.2vw; }
+  .tv-bas span { background: #d03a2f; color: #fff; font-size: 0.75vw; padding: 0.1vw 0.4vw; border-radius: 0.25vw; margin-left: 0.4vw; letter-spacing: 0.08em; }
+  .tv { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.4vw; overflow: hidden; background: #000; }
+  .tv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .radyo-ek { font: inherit; font-size: 1.1vw; font-weight: 700; color: #fff; background: #3a2230; border: 0.12vw solid #7a3d55;
+              border-radius: 2vw; padding: 0.35vw 1.1vw; cursor: pointer; }
+  .radyo-ek:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .radyo-ek.acik { background: #c0392b; border-color: #ff8a80; }
+  /* Alt satır sığsın: radyo + NTV düğmeleri biraz küçük */
+  .radyo, .radyo-ek { font-size: 0.95vw; padding: 0.3vw 0.85vw; }
+  .radyolar { gap: 0.45vw; }
+  footer .sag { gap: 0.7vw; }
+  .aciklama { font-size: 0.82vw; }
+  .aciklama span { margin-left: 0.5vw; }
 </style>
 </head>
 <body>
@@ -151,7 +168,9 @@
   <div class="piyasa"><div id="kur" class="kur"></div><div id="altin" class="doviz altin"></div></div>
   <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
 </header>
-<main id="pano"></main>
+<main id="pano"><div id="kartlar"></div><div class="kart tv-kart" id="tvkart"><div class="tv-bas">NTV <span>CANLI</span></div><div class="tv"><iframe id="ntv" title="NTV canlı yayın"
+  src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
+  allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe></div></div></main>
 <footer>
   <div class="aciklama">
     <span><i style="background:#1f8a4c"></i>Devam</span>
@@ -164,7 +183,7 @@
     <span><i style="background:#f2c230"></i>Bugün</span>
     <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
   </div>
-  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button></span></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">🔇 NTV</button></span></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -268,7 +287,7 @@
         }).join('') + '</div>';
     }).join('');
 
-    document.getElementById('pano').innerHTML = html;
+    document.getElementById('kartlar').innerHTML = html;   // TV kartına dokunulmaz, yayın yeniden yüklenmez
     var d = new Date();
     document.getElementById('guncel').textContent = 'Güncelleme ' + iki(d.getHours()) + ':' + iki(d.getMinutes());
     document.getElementById('hata').textContent = '';
@@ -402,7 +421,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '27';
+  var SURUM = '28';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -494,9 +513,27 @@
   // Bir kanala basınca: o kanal çalıyorsa durur, değilse (diğerini durdurup) o kanal başlar
   function kanalaBas(kanal) {
     if (calanKanal === kanal) { radyoDurdur(); return; }
+    if (ntvSesAcik) ntvSesi(false);   // radyo açılınca TV sesi kapanır
     if (radyoSes) radyoDurdur();
     radyoBaslat(kanal);
   }
+
+
+  // --- NTV sesi: yayın sessiz başlar (tarayıcı kuralı); düğmeyle ses açılır/kapanır ---
+  var ntvSesDugme = document.getElementById('ntvses');
+  var ntvSesAcik = false;
+  function ntvKomut(func, args) {
+    var f = document.getElementById('ntv');
+    if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
+  }
+  function ntvSesi(ac) {
+    ntvSesAcik = ac;
+    if (ac) { if (radyoSes) radyoDurdur(); ntvKomut('unMute'); ntvKomut('setVolume', [100]); ntvKomut('playVideo'); }
+    else ntvKomut('mute');
+    ntvSesDugme.classList.toggle('acik', ac);
+    ntvSesDugme.textContent = ac ? '🔊 NTV' : '🔇 NTV';
+  }
+  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvSesi(!ntvSesAcik); });
 
   radyoDugmeleri.forEach(function (d, i) {
     d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
@@ -506,10 +543,11 @@
   // Hiçbir düğme seçili değilken OK veya oynat/duraklat tuşu son kanalı açar/kapatır.
   document.addEventListener('keydown', function (e) {
     var k = e.key;
-    var odak = radyoDugmeleri.indexOf(document.activeElement);
+    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme]);
+    var odak = tumDugmeler.indexOf(document.activeElement);
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && odak >= 0) {
       e.preventDefault();
-      radyoDugmeleri[(odak + (k === 'ArrowRight' ? 1 : radyoDugmeleri.length - 1)) % radyoDugmeleri.length].focus();
+      tumDugmeler[(odak + (k === 'ArrowRight' ? 1 : tumDugmeler.length - 1)) % tumDugmeler.length].focus();
       return;
     }
     var medya = k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || k === 'MediaStop';
