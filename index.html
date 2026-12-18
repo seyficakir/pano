@@ -133,6 +133,16 @@
   .kur .doviz .asagi { color: #ff8a80; }
   /* Anlık kurun yanında renkli günlük değişim */
   .kur .doviz .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
+  /* Döviz ve altın kutuları tek tip */
+  .para { flex: none; width: 2.1vw; height: 2.1vw; margin-right: 0.5vw; }
+  .kulce { width: 2.4vw; height: 1.55vw; margin-right: 0.5vw; }
+  .altin { text-align: center; }
+  .altin b { color: #f5c451; }
+  .altin .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9aa7bb; line-height: 1.15; }
+  .altin .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; }
+  .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
+  .yukari { color: #7ee2a8; }
+  .asagi { color: #ff8a80; }
 </style>
 </head>
 <body>
@@ -297,6 +307,14 @@
   }
 
   var SEMBOLLER = { USD: '$', EUR: '€', GBP: '£', CHF: '₣', JPY: '¥' };
+  // Döviz simgeleri: altın külçesiyle aynı tarzda, renkli madeni para
+  var PARA_RENK = { USD: ['#2f8f5b', '#4fc27f', '#d9ffe8'], EUR: ['#2f5fb5', '#5b8fe6', '#e3edff'], GBP: ['#7a3fb0', '#a874dc', '#f1e6ff'] };
+  function paraSimge(kod) {
+    var r = PARA_RENK[kod] || ['#3d5480', '#5a76a8', '#e8eefb'];
+    return '<svg class="para" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="' + r[0] + '"/>' +
+      '<circle cx="20" cy="20" r="15.5" fill="' + r[1] + '"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="' + r[2] + '" stroke-opacity=".35" stroke-width="1.2"/>' +
+      '<text x="20" y="27" text-anchor="middle" font-size="20" font-weight="800" font-family="Arial, sans-serif" fill="' + r[2] + '">' + (SEMBOLLER[kod] || '') + '</text></svg>';
+  }
   var ALTIN_SIMGE = '<svg class="kulce" viewBox="0 0 64 40" aria-hidden="true"><path d="M14 4h36l12 32H2z" fill="#f5c451"/><path d="M14 4h36l-4 8H18z" fill="#ffe08a"/><path d="M2 36l12-32 4 8-8 24z" fill="#d9a531"/><path d="M62 36L50 4l-4 8 8 24z" fill="#c9952a"/></svg>';
 
   // Panoda yalnızca dolar ve euro gösterilir (TCMB + anlık)
@@ -333,7 +351,7 @@
       }
       var buyukYazi = buyuk === null ? '—' : (a ? ikiHane(buyuk) : dortHane(buyuk)) + ' ₺';
       var tcmbSatir = (a && t !== null) ? '<span class="anlik"><em>TCMB</em>' + dortHane(t) + ' ₺</span>' : '';
-      return '<div class="doviz"><b><span class="sembol">' + (SEMBOLLER[kod] || '') + '</span>' + buyukYazi + degisim + '</b>' + tcmbSatir + '</div>';
+      return '<div class="doviz"><b>' + paraSimge(kod) + buyukYazi + degisim + '</b>' + tcmbSatir + '</div>';
     }).join('') + '<div class="kaynak">' + (SON_ANLIK && SON_ANLIK.saat ? 'Anlık ' + kacis(SON_ANLIK.saat) + '<br>' : '') +
       'TCMB ' + kacis((kur && kur.tarih) || '') + '</div>';
   }
@@ -361,10 +379,10 @@
     var kutu = document.getElementById('altin');
     if (!altin || !altin.satis) { kutu.innerHTML = ''; return; }
     var deger = Number(altin.satis).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    var degisim = altin.degisim || '';
-    var renk = degisim.indexOf('-') >= 0 ? '#ff8a80' : '#7ee2a8';
-    kutu.innerHTML = '<small>GRAM ALTIN</small><b>' + ALTIN_SIMGE + deger + ' ₺</b>' +
-      (degisim ? '<small style="color:' + renk + '">' + kacis(degisim) + '</small>' : '');
+    var d = altin.degisim || '';
+    var yuzde = d ? '<span class="yuzde ' + (d.indexOf('-') >= 0 ? 'asagi' : 'yukari') + '">' + kacis(d) + '</span>' : '';
+    // Dövizlerle aynı düzen: simge + büyük rakam + sağ üstte yüzde, altta küçük satır
+    kutu.innerHTML = '<b>' + ALTIN_SIMGE + deger + ' ₺' + yuzde + '</b><span class="anlik"><em>GRAM ALTIN</em></span>';
   }
 
   function veriyiAl() {
@@ -384,7 +402,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '26';
+  var SURUM = '27';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
