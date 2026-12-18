@@ -535,7 +535,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '33';
+  var SURUM = '34';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -554,12 +554,19 @@
     { ad: 'Power FM', adres: 'https://live.powerapp.com.tr/powerfmadver/abr/playlist.m3u8', hls: true }
   ];
   var radyoSes = null, radyoHls = null, calanKanal = -1, sonKanal = 0;
+  var hlsHazir = false, hlsBekleyen = null;
+
+  // Son çalan kaynak tarayıcıda saklanır; sayfa yenilenince (güncelleme) oradan devam edilir.
+  // Değerler: 'radyo:0' / 'radyo:1' / 'radyo:2' / 'ntv' / '' (sessiz)
+  function sonSesiKaydet(d) { try { localStorage.setItem('panoSes', d); } catch (e) {} }
+  function sonSesiOku() { try { return localStorage.getItem('panoSes') || ''; } catch (e) { return ''; } }
   var radyoDugmeleri = Array.prototype.slice.call(document.querySelectorAll('.radyo'));
 
   // hls.js yardımcı kütüphanesi baştan yüklenir; tuşa basıldığı anda hazır olsun
   (function () {
     var k = document.createElement('script');
     k.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+    k.onload = k.onerror = function () { hlsHazir = true; if (hlsBekleyen) { var f = hlsBekleyen; hlsBekleyen = null; f(); } };
     document.head.appendChild(k);
   })();
 
@@ -612,6 +619,13 @@
     var p = radyoSes.play();
     if (p && p.catch) p.catch(function (h) {
       if (h && h.name === 'AbortError') return;   // yedek oynatıcıya geçerken olur, hata değil
+      if (h && h.name === 'NotAllowedError' && radyoSes) {
+        // Tarayıcı sesi kendiliğinden başlatmaya izin vermedi: düğmeye basınca devam eder
+        var kn = calanKanal; radyoDurdur('▶ Devam: ' + KANALLAR[kn].ad);
+        sonSesiKaydet('radyo:' + kn); sonKanal = kn;
+        if (radyoDugmeleri[kn]) radyoDugmeleri[kn].focus();
+        return;
+      }
       if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + (h && h.name || 'hata') + ')');
     });
   }
@@ -626,9 +640,10 @@
 
   // Bir kanala basınca: o kanal çalıyorsa durur, değilse (diğerini durdurup) o kanal başlar
   function kanalaBas(kanal) {
-    if (calanKanal === kanal) { radyoDurdur(); return; }
+    if (calanKanal === kanal) { radyoDurdur(); sonSesiKaydet(''); return; }
     if (ntvSesAcik) ntvSesi(false);   // radyo açılınca TV sesi kapanır
     if (radyoSes) radyoDurdur();
+    sonSesiKaydet('radyo:' + kanal);
     radyoBaslat(kanal);
   }
 
@@ -647,7 +662,22 @@
     ntvSesDugme.classList.toggle('acik', ac);
     ntvSesDugme.textContent = ac ? '🔊 NTV' : '🔇 NTV';
   }
-  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvSesi(!ntvSesAcik); });
+  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvSesi(!ntvSesAcik); sonSesiKaydet(ntvSesAcik ? 'ntv' : ''); });
+
+  // Sayfa açılınca en son çalan kaynaktan devam et
+  (function () {
+    var son = sonSesiOku();
+    var m = /^radyo:(\d)$/.exec(son);
+    if (m && KANALLAR[+m[1]]) {
+      var kn = +m[1]; sonKanal = kn;
+      var basla = function () { if (calanKanal < 0) radyoBaslat(kn); };
+      if (hlsHazir || !KANALLAR[kn].hls) basla(); else { hlsBekleyen = basla; setTimeout(function () { if (hlsBekleyen) { hlsBekleyen = null; basla(); } }, 8000); }
+    } else if (son === 'ntv') {
+      // YouTube oynatıcısı hazır olana kadar birkaç kez dene
+      ntvSesi(true);
+      [2000, 4000, 7000, 12000].forEach(function (t) { setTimeout(function () { if (ntvSesAcik) ntvSesi(true); }, t); });
+    }
+  })();
 
   radyoDugmeleri.forEach(function (d, i) {
     d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
