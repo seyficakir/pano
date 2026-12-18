@@ -181,6 +181,8 @@
   .tv-kart { padding: 0.35vw; }
   /* Fare/kumanda imleci: 3 sn hareketsiz kalınca gizlenir */
   body.imlecsiz, body.imlecsiz * { cursor: none !important; }
+  /* Yazı seçilemesin: Android'in yazı imleci tutamacı (beyaz damla) çıkmasın */
+  html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; caret-color: transparent; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
@@ -537,7 +539,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '35';
+  var SURUM = '36';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -557,6 +559,11 @@
     ['mousemove', 'mousedown', 'wheel'].forEach(function (o) { document.addEventListener(o, goster, { passive: true }); });
     document.addEventListener('keydown', gizle);   // kumanda okları ve OK imleci gizler
     goster();
+    // Bir yazı seçili kaldıysa (beyaz tutamaç) temizle
+    function secimiTemizle() { try { var s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); } catch (e) {} }
+    ['selectstart', 'contextmenu'].forEach(function (o) { document.addEventListener(o, function (e) { e.preventDefault(); }); });
+    document.addEventListener('selectionchange', secimiTemizle);
+    setInterval(secimiTemizle, 5000);
   })();
 
   // --- Radyo: iki kanal, oynat / durdur / kanal değiştir ---
@@ -701,6 +708,10 @@
     var k = e.key;
     var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme]);
     var odak = tumDugmeler.indexOf(document.activeElement);
+    if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
+      // Hiçbir düğme seçili değilken oklar yazıda gezinmesin, son kanalın düğmesine gelsin
+      e.preventDefault(); radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus(); return;
+    }
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && odak >= 0) {
       e.preventDefault();
       tumDugmeler[(odak + (k === 'ArrowRight' ? 1 : tumDugmeler.length - 1)) % tumDugmeler.length].focus();
