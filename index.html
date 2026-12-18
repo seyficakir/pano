@@ -176,6 +176,9 @@
   header { flex: none; }
   main { flex: 1 1 auto; height: auto !important; min-height: 0; overflow: hidden; }
   footer { position: static !important; flex: none; }
+  /* NTV başlığı yok; kutuda yalnızca yayın */
+  .tv-bas { display: none; }
+  .tv-kart { padding: 0.35vw; }
 </style>
 </head>
 <body>
@@ -532,7 +535,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '32';
+  var SURUM = '33';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
