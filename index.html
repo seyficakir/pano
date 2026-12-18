@@ -126,11 +126,11 @@
   .aciklama { font-size: 0.9vw; }
   .aciklama span { margin-left: 0.6vw; }
   #guncel { font-size: 0.95vw; }
-  /* Anlık kur: TCMB değerinin altında küçük satır */
-  .kur .doviz .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9fc2ff; letter-spacing: 0; line-height: 1.15; margin-top: 0; }
+  /* Büyük rakam anlık kur; altındaki küçük satır TCMB */
+  .kur .doviz .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9aa7bb; letter-spacing: 0; line-height: 1.15; margin-top: 0; }
   .kur .doviz .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; margin-right: 0.35vw; }
-  .kur .doviz .anlik .yukari { color: #7ee2a8; }
-  .kur .doviz .anlik .asagi { color: #ff8a80; }
+  .kur .doviz .yukari { color: #7ee2a8; }
+  .kur .doviz .asagi { color: #ff8a80; }
 </style>
 </head>
 <body>
@@ -319,19 +319,20 @@
     var kodlar = GOSTERILEN.filter(function (k) { return tcmb[k] || anlik[k]; });
     if (!kodlar.length) { kutu.innerHTML = ''; return; }
     kutu.innerHTML = kodlar.map(function (kod) {
-      // TCMB değeri Apps Script'ten sayı olarak gelir (önceki sürümdeki gibi Number ile okunur)
+      // Büyük rakam: anlık (serbest piyasa) satış. Altındaki küçük satır: TCMB döviz satış.
       var t = tcmb[kod] && !isNaN(Number(tcmb[kod].satis)) ? Number(tcmb[kod].satis) : null;
-      var a = anlik[kod];
-      var anlikSatir = '';
-      if (a && a.satis !== null) {
-        var yon = (a.degisim || '').indexOf('-') >= 0 ? 'asagi' : 'yukari';
-        anlikSatir = '<span class="anlik"><em>ANLIK</em>' + dortHane(a.satis) + ' ₺' +
-          (a.degisim ? ' <span class="' + yon + '">' + kacis(a.degisim) + '</span>' : '') + '</span>';
+      var a = anlik[kod] && anlik[kod].satis !== null ? anlik[kod] : null;
+      var buyuk = a ? a.satis : t;   // anlık gelmezse büyük rakamda TCMB gösterilir
+      var degisim = '';
+      if (a && a.degisim) {
+        var yon = a.degisim.indexOf('-') >= 0 ? 'asagi' : 'yukari';
+        degisim = ' <span class="' + yon + '">' + kacis(a.degisim) + '</span>';
       }
-      return '<div class="doviz"><small>' + kacis(kod) + ' · TCMB</small><b><span class="sembol">' + (SEMBOLLER[kod] || '') + '</span>' +
-        (t !== null ? dortHane(t) + ' ₺' : '—') + '</b>' + anlikSatir + '</div>';
-    }).join('') + '<div class="kaynak">TCMB döviz satış<br>' + kacis((kur && kur.tarih) || '') +
-      (SON_ANLIK && SON_ANLIK.saat ? '<br>Anlık ' + kacis(SON_ANLIK.saat) : '') + '</div>';
+      var tcmbSatir = (a && t !== null) ? '<span class="anlik"><em>TCMB</em>' + dortHane(t) + ' ₺</span>' : '';
+      return '<div class="doviz"><small>' + kacis(kod) + (a ? ' · ANLIK' : ' · TCMB') + degisim + '</small><b><span class="sembol">' +
+        (SEMBOLLER[kod] || '') + '</span>' + (buyuk !== null ? dortHane(buyuk) + ' ₺' : '—') + '</b>' + tcmbSatir + '</div>';
+    }).join('') + '<div class="kaynak">' + (SON_ANLIK && SON_ANLIK.saat ? 'Anlık ' + kacis(SON_ANLIK.saat) + '<br>' : '') +
+      'TCMB ' + kacis((kur && kur.tarih) || '') + '</div>';
   }
 
   // Anlık kur: Truncgil Finans (serbest piyasa satış), dakikada bir okunur
@@ -380,7 +381,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '24';
+  var SURUM = '25';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
