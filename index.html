@@ -179,6 +179,8 @@
   /* NTV başlığı yok; kutuda yalnızca yayın */
   .tv-bas { display: none; }
   .tv-kart { padding: 0.35vw; }
+  /* Fare/kumanda imleci: 3 sn hareketsiz kalınca gizlenir */
+  body.imlecsiz, body.imlecsiz * { cursor: none !important; }
 </style>
 </head>
 <body>
@@ -535,7 +537,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '34';
+  var SURUM = '35';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -546,6 +548,16 @@
       })
       .catch(function () {});
   }, 2 * 60 * 1000);
+
+  // İmleç hareket etmeyince kaybolur, kıpırdayınca geri gelir
+  (function () {
+    var z = null;
+    function gizle() { document.body.classList.add('imlecsiz'); }
+    function goster() { document.body.classList.remove('imlecsiz'); clearTimeout(z); z = setTimeout(gizle, 3000); }
+    ['mousemove', 'mousedown', 'wheel'].forEach(function (o) { document.addEventListener(o, goster, { passive: true }); });
+    document.addEventListener('keydown', gizle);   // kumanda okları ve OK imleci gizler
+    goster();
+  })();
 
   // --- Radyo: iki kanal, oynat / durdur / kanal değiştir ---
   var KANALLAR = [
