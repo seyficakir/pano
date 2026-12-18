@@ -170,7 +170,12 @@
   .tv-yer { margin-top: auto; flex: none; margin-bottom: 0.4vw; }
   .ayrac { margin: 0.2vw 0 1vw; }
   .tv-kart { position: absolute; margin: 0; box-sizing: border-box; z-index: 2; }
-  .tv-kart .tv { padding-top: 0; aspect-ratio: 16 / 9; height: auto; }
+  /* Sayfa iskeleti: başlık + pano + alt satır alt alta; pano kalan alanı doldurur, alt satırın üstüne taşamaz */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; }
+  header { flex: none; }
+  main { flex: 1 1 auto; height: auto !important; min-height: 0; overflow: hidden; }
+  footer { position: static !important; flex: none; }
 </style>
 </head>
 <body>
@@ -498,7 +503,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '30';
+  var SURUM = '31';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
