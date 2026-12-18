@@ -126,6 +126,11 @@
   .aciklama { font-size: 0.9vw; }
   .aciklama span { margin-left: 0.6vw; }
   #guncel { font-size: 0.95vw; }
+  /* Anlık kur: TCMB değerinin altında küçük satır */
+  .kur .doviz .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9fc2ff; letter-spacing: 0; line-height: 1.15; margin-top: 0; }
+  .kur .doviz .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; margin-right: 0.35vw; }
+  .kur .doviz .anlik .yukari { color: #7ee2a8; }
+  .kur .doviz .anlik .asagi { color: #ff8a80; }
 </style>
 </head>
 <body>
@@ -292,13 +297,60 @@
   var SEMBOLLER = { USD: '$', EUR: '€', GBP: '£', CHF: '₣', JPY: '¥' };
   var ALTIN_SIMGE = '<svg class="kulce" viewBox="0 0 64 40" aria-hidden="true"><path d="M14 4h36l12 32H2z" fill="#f5c451"/><path d="M14 4h36l-4 8H18z" fill="#ffe08a"/><path d="M2 36l12-32 4 8-8 24z" fill="#d9a531"/><path d="M62 36L50 4l-4 8 8 24z" fill="#c9952a"/></svg>';
 
+  // Panoda yalnızca dolar ve euro gösterilir (TCMB + anlık)
+  var GOSTERILEN = ['USD', 'EUR'];
+  var SON_KUR = null, SON_ANLIK = null;
+
+  function sayi(v) {
+    // "51,4237" ya da "6.068,55" biçimindeki metni sayıya çevirir
+    if (typeof v === 'number') return v;
+    var n = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? null : n;
+  }
+  function dortHane(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
+
   function kurCiz(kur) {
+    if (kur !== undefined) SON_KUR = kur;
+    kur = SON_KUR;
     var kutu = document.getElementById('kur');
-    if (!kur || !kur.dovizler || !kur.dovizler.length) { kutu.innerHTML = ''; return; }
-    kutu.innerHTML = kur.dovizler.map(function (d) {
-      var deger = Number(d.satis).toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-      return '<div class="doviz"><small>' + kacis(d.kod) + '</small><b><span class="sembol">' + (SEMBOLLER[d.kod] || '') + '</span>' + deger + ' ₺</b></div>';
-    }).join('') + '<div class="kaynak">TCMB döviz satış<br>' + kacis(kur.tarih || '') + '</div>';
+    var tcmb = {};
+    ((kur && kur.dovizler) || []).forEach(function (d) { tcmb[d.kod] = d; });
+    var anlik = SON_ANLIK || {};
+    var kodlar = GOSTERILEN.filter(function (k) { return tcmb[k] || anlik[k]; });
+    if (!kodlar.length) { kutu.innerHTML = ''; return; }
+    kutu.innerHTML = kodlar.map(function (kod) {
+      // TCMB değeri Apps Script'ten sayı olarak gelir (önceki sürümdeki gibi Number ile okunur)
+      var t = tcmb[kod] && !isNaN(Number(tcmb[kod].satis)) ? Number(tcmb[kod].satis) : null;
+      var a = anlik[kod];
+      var anlikSatir = '';
+      if (a && a.satis !== null) {
+        var yon = (a.degisim || '').indexOf('-') >= 0 ? 'asagi' : 'yukari';
+        anlikSatir = '<span class="anlik"><em>ANLIK</em>' + dortHane(a.satis) + ' ₺' +
+          (a.degisim ? ' <span class="' + yon + '">' + kacis(a.degisim) + '</span>' : '') + '</span>';
+      }
+      return '<div class="doviz"><small>' + kacis(kod) + ' · TCMB</small><b><span class="sembol">' + (SEMBOLLER[kod] || '') + '</span>' +
+        (t !== null ? dortHane(t) + ' ₺' : '—') + '</b>' + anlikSatir + '</div>';
+    }).join('') + '<div class="kaynak">TCMB döviz satış<br>' + kacis((kur && kur.tarih) || '') +
+      (SON_ANLIK && SON_ANLIK.saat ? '<br>Anlık ' + kacis(SON_ANLIK.saat) : '') + '</div>';
+  }
+
+  // Anlık kur: Truncgil Finans (serbest piyasa satış), dakikada bir okunur
+  var ANLIK_ADRESI = 'https://finans.truncgil.com/today.json';
+  function anlikKuruAl() {
+    if (window.ORNEK_VERI) { SON_ANLIK = window.ORNEK_ANLIK || null; kurCiz(); return; }
+    fetch(ANLIK_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (v) {
+        var yeni = {};
+        GOSTERILEN.forEach(function (k) {
+          if (v[k]) yeni[k] = { satis: sayi(v[k]['Satış']), degisim: v[k]['Değişim'] || '' };
+        });
+        var saat = String(v.Update_Date || '').split(' ')[1] || '';
+        yeni.saat = saat.slice(0, 5);
+        SON_ANLIK = yeni;
+        kurCiz();
+      })
+      .catch(function () { /* anlık kur gelmezse TCMB değerleri gösterilmeye devam eder */ });
   }
 
   function altinCiz(altin) {
@@ -323,10 +375,12 @@
   setInterval(saatiGuncelle, 15000);
   veriyiAl();
   setInterval(veriyiAl, 2 * 60 * 1000);          // tablo 2 dakikada bir okunur
+  anlikKuruAl();
+  setInterval(anlikKuruAl, 60 * 1000);           // anlık kur dakikada bir okunur
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '23';
+  var SURUM = '24';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
