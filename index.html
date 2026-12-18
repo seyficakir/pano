@@ -160,6 +160,17 @@
   footer .sag { gap: 0.7vw; }
   .aciklama { font-size: 0.82vw; }
   .aciklama span { margin-left: 0.5vw; }
+  /* Kart yerleşimi: CSS sütunları yerine 3 sabit sütun; NTV sağ altta */
+  main { column-count: auto; columns: auto; display: flex; flex-direction: column; position: relative; }
+  #kartlar { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .bolum { display: flex; gap: 1.4vw; align-items: flex-start; }
+  .bolum.son { flex: 1; align-items: stretch; }
+  .kolon { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .kolon .kart { margin-bottom: 1.2vw; }
+  .tv-yer { margin-top: auto; flex: none; margin-bottom: 0.4vw; }
+  .ayrac { margin: 0.2vw 0 1vw; }
+  .tv-kart { position: absolute; margin: 0; box-sizing: border-box; z-index: 2; }
+  .tv-kart .tv { padding-top: 0; aspect-ratio: 16 / 9; height: auto; }
 </style>
 </head>
 <body>
@@ -264,16 +275,13 @@
     });
     gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
 
-    var ayracKondu = false, bitenAyrac = false;
-    var html = gruplar.map(function (g) {
+    var bolumler = [{ baslik: '', kartlar: [] }, { baslik: 'BEKLEMEDEKİ PROJELER', kartlar: [] }, { baslik: 'TAMAMLANAN PROJELER', kartlar: [] }];
+    gruplar.forEach(function (g) {
       var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
       // Tüm işleri beklemede olan projeler ayrı bir bölümde, soluk gösterilir
       var bekleyen = g.oncelik === ONCELIK.beklemede;
       var biten = g.oncelik === ONCELIK.tamamlandi;   // tüm işleri tamamlanmış proje
-      var ayrac = '';
-      if (bekleyen && !ayracKondu) { ayracKondu = true; ayrac = '<div class="ayrac"><span>BEKLEMEDEKİ PROJELER</span></div>'; }
-      if (biten && !bitenAyrac) { bitenAyrac = true; ayrac = '<div class="ayrac"><span>TAMAMLANAN PROJELER</span></div>'; }
-      return ayrac + '<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
+      bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
         g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
@@ -284,22 +292,81 @@
                 '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
               return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol"><span class="asama">' + kacis(i.asama) + '</span>' + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
             }).join('') + '</div>';
-        }).join('') + '</div>';
-    }).join('');
+        }).join('') + '</div>');
+    });
 
-    document.getElementById('kartlar').innerHTML = html;   // TV kartına dokunulmaz, yayın yeniden yüklenmez
+    SON_BOLUMLER = bolumler.filter(function (b) { return b.kartlar.length; });
+    yerlestir();   // TV kutusuna dokunulmaz, yayın yeniden yüklenmez
     var d = new Date();
     document.getElementById('guncel').textContent = 'Güncelleme ' + iki(d.getHours()) + ':' + iki(d.getMinutes());
     document.getElementById('hata').textContent = '';
     olcekle();
+    tvKonumla();
   }
 
   // Kartlar ekrana sığmazsa yazıyı biraz küçült
+  // Kartlar 3 sütuna, her kart en kısa sütuna gelecek şekilde yerleştirilir.
+  // Son bölümün sağ sütununun en altında NTV için yer ayrılır; TV kutusu oraya oturtulur.
+  var SON_BOLUMLER = [];
+  function yerlestir() {
+    var kap = document.getElementById('kartlar');
+    kap.innerHTML = '';
+    SON_BOLUMLER.forEach(function (b, bi) {
+      if (b.baslik) {
+        var ay = document.createElement('div'); ay.className = 'ayrac';
+        ay.innerHTML = '<span>' + b.baslik + '</span>'; kap.appendChild(ay);
+      }
+      var satir = document.createElement('div');
+      satir.className = 'bolum' + (bi === SON_BOLUMLER.length - 1 ? ' son' : '');
+      kap.appendChild(satir);
+      var kolonlar = [0, 1, 2].map(function () { var k = document.createElement('div'); k.className = 'kolon'; satir.appendChild(k); return k; });
+      var yer = null;
+      if (bi === SON_BOLUMLER.length - 1) {
+        yer = document.createElement('div'); yer.className = 'tv-yer'; yer.id = 'tvyer';
+        kolonlar[2].appendChild(yer);
+        tvYerBoyu(kolonlar[2], yer);
+      }
+      b.kartlar.forEach(function (h) {
+        // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
+        var boy = function (k) { var t = 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
+        var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
+        var t = document.createElement('div'); t.innerHTML = h;
+        if (en === kolonlar[2] && yer) en.insertBefore(t.firstChild, yer); else en.appendChild(t.firstChild);
+      });
+    });
+    if (!SON_BOLUMLER.length) {
+      var s = document.createElement('div'); s.className = 'bolum son';
+      s.innerHTML = '<div class="kolon"></div><div class="kolon"></div><div class="kolon"><div class="tv-yer" id="tvyer"></div></div>';
+      kap.appendChild(s);
+      tvYerBoyu(s.lastChild, document.getElementById('tvyer'));
+    }
+  }
+
+  // Ayrılan yerin yüksekliği, sütun genişliğindeki TV kutusunun gerçek yüksekliği kadar olur
+  function tvYerBoyu(kolon, yer) {
+    var tv = document.getElementById('tvkart');
+    tv.style.width = kolon.clientWidth + 'px';
+    yer.style.height = tv.offsetHeight + 'px';
+  }
+
+  // TV kutusu DOM'da hiç taşınmaz (taşınırsa yayın yeniden yüklenir); sadece ayrılan yerin üstüne konumlanır
+  function tvKonumla() {
+    var yer = document.getElementById('tvyer'), tv = document.getElementById('tvkart'), main = document.getElementById('pano');
+    if (!yer || !tv) return;
+    // offsetLeft/offsetTop panonun kendi koordinatlarında; yakınlaştırmadan (zoom) etkilenmez
+    var x = 0, y = 0, e = yer;
+    while (e && e !== main) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    tv.style.left = x + 'px';
+    tv.style.top = y + 'px';
+    tv.style.width = yer.offsetWidth + 'px';
+  }
+  window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
+
   function tasiyor(main) {
     if (main.scrollWidth > main.clientWidth + 2 || main.scrollHeight > main.clientHeight + 2) return true;
     // Bir kart iki sütuna bölündüyse ya da alt kenarı panonun dışına çıktıysa da sığmıyor demektir
     var alt = main.getBoundingClientRect().bottom + 2;
-    var kartlar = main.querySelectorAll('.kart');
+    var kartlar = main.querySelectorAll('.kart:not(.tv-kart)');
     for (var i = 0; i < kartlar.length; i++) {
       var r = kartlar[i].getClientRects();
       if (r.length > 1) return true;
@@ -308,13 +375,23 @@
     return false;
   }
 
+  // TV yerinin yüksekliğini o anki sütun genişliğine göre yeniden ayarla
+  function tvOlcu() {
+    var yer = document.getElementById('tvyer'), tv = document.getElementById('tvkart');
+    if (!yer || !tv) return;
+    tv.style.width = yer.offsetWidth + 'px';
+    yer.style.height = tv.offsetHeight + 'px';
+  }
+
   function olcekle() {
     var main = document.getElementById('pano');
     var z = 1;
     main.style.zoom = 1;
+    tvOlcu();
     while (z > 0.5 && tasiyor(main)) {
       z -= 0.05;
       main.style.zoom = z.toFixed(2);
+      tvOlcu();
     }
   }
 
@@ -421,7 +498,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '28';
+  var SURUM = '30';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
