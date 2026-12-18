@@ -313,57 +313,89 @@
   // Kartlar 3 sütuna, her kart en kısa sütuna gelecek şekilde yerleştirilir.
   // Son bölümün sağ sütununun en altında NTV için yer ayrılır; TV kutusu oraya oturtulur.
   var SON_BOLUMLER = [];
+  // Son bölümde sağ sütuna, TV'ye yer kalsın diye kart konurken bir "ceza" eklenir
+  function tvTahminiBoy(gen) {
+    var tv = document.getElementById('tvkart'); if (!tv) return 0;
+    tvSifirla(); tv.style.width = gen + 'px';
+    return tv.offsetHeight;
+  }
   function yerlestir() {
     var kap = document.getElementById('kartlar');
     kap.innerHTML = '';
-    SON_BOLUMLER.forEach(function (b, bi) {
+    var bolumler = SON_BOLUMLER.length ? SON_BOLUMLER : [{ baslik: '', kartlar: [] }];
+    bolumler.forEach(function (b, bi) {
       if (b.baslik) {
         var ay = document.createElement('div'); ay.className = 'ayrac';
         ay.innerHTML = '<span>' + b.baslik + '</span>'; kap.appendChild(ay);
       }
       var satir = document.createElement('div');
-      satir.className = 'bolum' + (bi === SON_BOLUMLER.length - 1 ? ' son' : '');
+      var son = bi === bolumler.length - 1;
+      satir.className = 'bolum' + (son ? ' son' : '');
       kap.appendChild(satir);
       var kolonlar = [0, 1, 2].map(function () { var k = document.createElement('div'); k.className = 'kolon'; satir.appendChild(k); return k; });
-      var yer = null;
-      if (bi === SON_BOLUMLER.length - 1) {
-        yer = document.createElement('div'); yer.className = 'tv-yer'; yer.id = 'tvyer';
-        kolonlar[2].appendChild(yer);
-        tvYerBoyu(kolonlar[2], yer);
-      }
+      var ceza = son ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
+      // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
+      var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
       b.kartlar.forEach(function (h) {
-        // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
-        var boy = function (k) { var t = 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
         var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
         var t = document.createElement('div'); t.innerHTML = h;
-        if (en === kolonlar[2] && yer) en.insertBefore(t.firstChild, yer); else en.appendChild(t.firstChild);
+        en.appendChild(t.firstChild);
       });
     });
-    if (!SON_BOLUMLER.length) {
-      var s = document.createElement('div'); s.className = 'bolum son';
-      s.innerHTML = '<div class="kolon"></div><div class="kolon"></div><div class="kolon"><div class="tv-yer" id="tvyer"></div></div>';
-      kap.appendChild(s);
-      tvYerBoyu(s.lastChild, document.getElementById('tvyer'));
-    }
   }
 
-  // Ayrılan yerin yüksekliği, sütun genişliğindeki TV kutusunun gerçek yüksekliği kadar olur
-  function tvYerBoyu(kolon, yer) {
-    var tv = document.getElementById('tvkart');
-    tv.style.width = kolon.clientWidth + 'px';
-    yer.style.height = tv.offsetHeight + 'px';
+  // TV kutusu DOM'da hiç taşınmaz (taşınırsa yayın yeniden yüklenir); sağ alttaki boş alana yerleştirilir.
+  // Boş alanın tamamı ölçülür; oraya sığan en büyük 16:9 ekran seçilir (solda kart yoksa sola doğru da genişler).
+  function kutu(e, kok) {
+    var x = 0, y = 0, el = e;
+    while (el && el !== kok) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    return { x: x, y: y, r: x + e.offsetWidth, b: y + e.offsetHeight };
   }
-
-  // TV kutusu DOM'da hiç taşınmaz (taşınırsa yayın yeniden yüklenir); sadece ayrılan yerin üstüne konumlanır
+  function tvSifirla() {
+    var v = document.querySelector('#tvkart .tv');
+    if (v) { v.style.paddingTop = ''; v.style.height = ''; }
+  }
   function tvKonumla() {
-    var yer = document.getElementById('tvyer'), tv = document.getElementById('tvkart'), main = document.getElementById('pano');
-    if (!yer || !tv) return;
-    // offsetLeft/offsetTop panonun kendi koordinatlarında; yakınlaştırmadan (zoom) etkilenmez
-    var x = 0, y = 0, e = yer;
-    while (e && e !== main) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
-    tv.style.left = x + 'px';
-    tv.style.top = y + 'px';
-    tv.style.width = yer.offsetWidth + 'px';
+    var main = document.getElementById('pano'), kap = document.getElementById('kartlar'), tv = document.getElementById('tvkart');
+    var video = tv && tv.querySelector('.tv');
+    if (!tv || !video || !kap) return;
+    tvSifirla();
+    var alan = kutu(kap, main);
+    var kolonlar = kap.querySelectorAll('.kolon');
+    var kolonG = kolonlar.length ? kolonlar[0].offsetWidth : alan.r - alan.x;
+    var araX = kolonlar.length > 1 ? kutu(kolonlar[1], main).x - kutu(kolonlar[0], main).r : 20;
+    var kartEl = kap.querySelectorAll('.kart');
+    var araY = kartEl.length ? parseFloat(getComputedStyle(kartEl[0]).marginBottom) || 15 : 15;
+    var kartlar = Array.prototype.map.call(kartEl, function (k) { return kutu(k, main); });
+    // Kutunun video dışındaki payı (başlık + iç boşluk)
+    tv.style.width = kolonG + 'px';
+    var ekY = tv.offsetHeight - video.offsetHeight, ekX = tv.offsetWidth - video.offsetWidth;
+    var R = alan.r, B = alan.b - araY * 0.3, enGenis = R - alan.x;
+    var en = null;
+    for (var w = kolonG; w <= enGenis + 0.5; w += kolonG / 12) {
+      var x0 = R - w, ust = alan.y;
+      kartlar.forEach(function (k) { if (k.r > x0 - araX * 0.5 && k.b + araY > ust) ust = k.b + araY; });
+      var vw = w - ekX, vh = vw * 9 / 16;
+      if (vh + ekY > B - ust) { vh = B - ust - ekY; vw = vh * 16 / 9; }
+      if (vh <= 0) continue;
+      if (!en || vw * vh > en.vw * en.vh + 1) en = { vw: vw, vh: vh, ust: ust };
+    }
+    if (!en) en = { vw: kolonG - ekX, vh: (kolonG - ekX) * 9 / 16, ust: B - (kolonG - ekX) * 9 / 16 - ekY };
+    var gen = en.vw + ekX, boy = en.vh + ekY, oran = en.vw / (kolonG - ekX);
+    video.style.paddingTop = '0';
+    video.style.height = en.vh + 'px';
+    tv.style.width = gen + 'px';
+    tv.style.left = (R - gen) + 'px';
+    // Üstündeki son kartın hemen altına oturur; artan boşluk altta kalır
+    var ty = Math.max(en.ust, alan.y);
+    tv.style.top = ty + 'px';
+    // Ayırıcı çizgi TV hizasındaysa TV'den önce biter
+    Array.prototype.forEach.call(kap.querySelectorAll('.ayrac'), function (a) {
+      a.style.marginRight = '';
+      var k = kutu(a, main);
+      if (k.b > ty - araY && k.y < ty + boy) a.style.marginRight = (gen + araX) + 'px';
+    });
+    return oran;   // 1 = bir sütun genişliğinde TV
   }
   window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
 
@@ -380,23 +412,20 @@
     return false;
   }
 
-  // TV yerinin yüksekliğini o anki sütun genişliğine göre yeniden ayarla
-  function tvOlcu() {
-    var yer = document.getElementById('tvyer'), tv = document.getElementById('tvkart');
-    if (!yer || !tv) return;
-    tv.style.width = yer.offsetWidth + 'px';
-    yer.style.height = tv.offsetHeight + 'px';
-  }
-
+  // Kartlar sığana ve TV için en az ~bir sütun genişliğinde boş yer kalana kadar pano küçültülür
+  var TV_EN_AZ = 0.85;
   function olcekle() {
     var main = document.getElementById('pano');
     var z = 1;
     main.style.zoom = 1;
-    tvOlcu();
-    while (z > 0.5 && tasiyor(main)) {
+    var tv = document.getElementById('tvkart');
+    var kontrol = function () {
+      if (tv) { tv.style.top = '0px'; tv.style.left = '0px'; }   // TV'nin eski yeri ölçümü bozmasın
+      return tasiyor(main) || tvKonumla() < TV_EN_AZ;
+    };
+    while (z > 0.5 && kontrol()) {
       z -= 0.05;
       main.style.zoom = z.toFixed(2);
-      tvOlcu();
     }
   }
 
@@ -503,7 +532,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '31';
+  var SURUM = '32';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
