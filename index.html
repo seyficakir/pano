@@ -131,6 +131,8 @@
   .kur .doviz .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; margin-right: 0.35vw; }
   .kur .doviz .yukari { color: #7ee2a8; }
   .kur .doviz .asagi { color: #ff8a80; }
+  /* Anlık kurun yanında renkli günlük değişim */
+  .kur .doviz .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
 </style>
 </head>
 <body>
@@ -307,6 +309,7 @@
     var n = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.'));
     return isNaN(n) ? null : n;
   }
+  function ikiHane(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function dortHane(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
 
   function kurCiz(kur) {
@@ -326,11 +329,11 @@
       var degisim = '';
       if (a && a.degisim) {
         var yon = a.degisim.indexOf('-') >= 0 ? 'asagi' : 'yukari';
-        degisim = ' <span class="' + yon + '">' + kacis(a.degisim) + '</span>';
+        degisim = '<span class="yuzde ' + yon + '">' + kacis(a.degisim) + '</span>';
       }
+      var buyukYazi = buyuk === null ? '—' : (a ? ikiHane(buyuk) : dortHane(buyuk)) + ' ₺';
       var tcmbSatir = (a && t !== null) ? '<span class="anlik"><em>TCMB</em>' + dortHane(t) + ' ₺</span>' : '';
-      return '<div class="doviz"><small>' + kacis(kod) + (a ? ' · ANLIK' : ' · TCMB') + degisim + '</small><b><span class="sembol">' +
-        (SEMBOLLER[kod] || '') + '</span>' + (buyuk !== null ? dortHane(buyuk) + ' ₺' : '—') + '</b>' + tcmbSatir + '</div>';
+      return '<div class="doviz"><b><span class="sembol">' + (SEMBOLLER[kod] || '') + '</span>' + buyukYazi + degisim + '</b>' + tcmbSatir + '</div>';
     }).join('') + '<div class="kaynak">' + (SON_ANLIK && SON_ANLIK.saat ? 'Anlık ' + kacis(SON_ANLIK.saat) + '<br>' : '') +
       'TCMB ' + kacis((kur && kur.tarih) || '') + '</div>';
   }
@@ -381,7 +384,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '25';
+  var SURUM = '26';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
