@@ -249,8 +249,9 @@
     return { sinif: 'beklemede', yazi: durum || '—' };
   }
 
-  // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda
-  var ONCELIK = { gecikti: 0, bugun: 0, 'siparis-verilmedi': 1, devam: 2, tarih: 3, 'siparis-verildi': 3, hazir: 3, sirada: 4, beklemede: 5, tamamlandi: 6 };
+  // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda.
+  // "Hazır" (malzeme hazır, iş başlamadı) projeyi aktif yapmaz: yalnızca beklemede/hazır işi olan proje beklemede sayılır
+  var ONCELIK = { gecikti: 0, bugun: 0, 'siparis-verilmedi': 1, devam: 2, tarih: 3, 'siparis-verildi': 3, sirada: 4, beklemede: 5, hazir: 5, tamamlandi: 6 };
   var KISILER = {};
 
   function kisiRozeti(k) {
@@ -542,7 +543,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '37';
+  var SURUM = '38';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
