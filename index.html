@@ -184,6 +184,12 @@
   body.imlecsiz, body.imlecsiz * { cursor: none !important; }
   /* Yazı seçilemesin: Android'in yazı imleci tutamacı (beyaz damla) çıkmasın */
   html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; caret-color: transparent; -webkit-tap-highlight-color: transparent; }
+  /* NTV büyütme: yayına tıklayınca ekranın önünde büyük pencere, tekrar tıklayınca eski yerine */
+  .tv-dokun { position: absolute; inset: 0; z-index: 2; cursor: pointer; outline: none; border-radius: inherit; }
+  .tv-dokun:focus { box-shadow: inset 0 0 0 0.25vw #f2a03a; }
+  .tv-kart.buyuk { position: fixed !important; z-index: 1001; box-shadow: 0 0 0 0.15vw #3a4c6e, 0 1vw 4vw rgba(0,0,0,.7); }
+  #tvperde { position: fixed; inset: 0; background: rgba(4, 8, 18, 0.82); z-index: 1000; display: none; }
+  body.tv-acik #tvperde { display: block; }
 </style>
 </head>
 <body>
@@ -194,7 +200,8 @@
 </header>
 <main id="pano"><div id="kartlar"></div><div class="kart tv-kart" id="tvkart"><div class="tv-bas">NTV <span>CANLI</span></div><div class="tv"><iframe id="ntv" title="NTV canlı yayın"
   src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
-  allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe></div></div></main>
+  allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
+<div id="tvperde"></div>
 <footer>
   <div class="aciklama">
     <span><i style="background:#1f8a4c"></i>Devam</span>
@@ -370,6 +377,7 @@
     var main = document.getElementById('pano'), kap = document.getElementById('kartlar'), tv = document.getElementById('tvkart');
     var video = tv && tv.querySelector('.tv');
     if (!tv || !video || !kap) return;
+    tv.classList.remove('buyuk');   // ölçüm her zaman normal yerinde yapılır
     tvSifirla();
     var alan = kutu(kap, main);
     var kolonlar = kap.querySelectorAll('.kolon');
@@ -393,6 +401,7 @@
     }
     if (!en) en = { vw: kolonG - ekX, vh: (kolonG - ekX) * 9 / 16, ust: B - (kolonG - ekX) * 9 / 16 - ekY };
     var gen = en.vw + ekX, boy = en.vh + ekY, oran = en.vw / (kolonG - ekX);
+    TV_EK = { x: ekX, y: ekY };
     video.style.paddingTop = '0';
     video.style.height = en.vh + 'px';
     tv.style.width = gen + 'px';
@@ -406,8 +415,32 @@
       var k = kutu(a, main);
       if (k.b > ty - araY && k.y < ty + boy) a.style.marginRight = (gen + araX) + 'px';
     });
+    if (tvBuyuk) buyukUygula();
     return oran;   // 1 = bir sütun genişliğinde TV
   }
+
+  // --- NTV büyütme ---
+  var tvBuyuk = false, TV_EK = { x: 0, y: 0 };
+  function buyukUygula() {
+    var main = document.getElementById('pano'), tv = document.getElementById('tvkart');
+    var video = tv.querySelector('.tv');
+    var z = parseFloat(main.style.zoom) || 1;            // pano küçültülmüşse ölçüler ona göre çevrilir
+    var W = window.innerWidth / z, H = window.innerHeight / z;
+    var vw = Math.min(W * 0.94 - TV_EK.x, (H * 0.94 - TV_EK.y) * 16 / 9), vh = vw * 9 / 16;
+    tv.classList.add('buyuk');
+    video.style.paddingTop = '0';
+    video.style.height = vh + 'px';
+    tv.style.width = (vw + TV_EK.x) + 'px';
+    tv.style.left = ((W - vw - TV_EK.x) / 2) + 'px';
+    tv.style.top = ((H - vh - TV_EK.y) / 2) + 'px';
+  }
+  function tvBuyut(ac) {
+    tvBuyuk = ac;
+    document.body.classList.toggle('tv-acik', ac);
+    tvKonumla();   // kapanınca eski yerine döner; iframe DOM'da yer değiştirmez, yayın kesilmez
+  }
+  document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); tvBuyut(!tvBuyuk); });
+  document.getElementById('tvperde').addEventListener('click', function () { tvBuyut(false); });
   window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
 
   function tasiyor(main) {
@@ -543,7 +576,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '38';
+  var SURUM = '39';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -710,8 +743,12 @@
   // Hiçbir düğme seçili değilken OK veya oynat/duraklat tuşu son kanalı açar/kapatır.
   document.addEventListener('keydown', function (e) {
     var k = e.key;
-    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme]);
+    var tvDokun = document.getElementById('tvdokun');
+    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, tvDokun]);
     var odak = tumDugmeler.indexOf(document.activeElement);
+    var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); tvBuyut(false); return; }
+    if (tamamTus && document.activeElement === tvDokun) { e.preventDefault(); tvBuyut(!tvBuyuk); return; }
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
       // Hiçbir düğme seçili değilken oklar yazıda gezinmesin, son kanalın düğmesine gelsin
       e.preventDefault(); radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus(); return;
