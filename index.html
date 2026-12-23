@@ -234,6 +234,8 @@
   .aciklama.bant-acik .renkler { opacity: 0; }
   .aciklama.bant-acik .bant { opacity: 1; }
   .musteri .yer { font-size: 1.5vw; font-weight: 600; color: #9fb0cc; margin-left: 0.9vw; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+  #haritaPencere { cursor: pointer; }
+  .kapat-ipucu { font-style: normal; color: #f0a03c; margin-right: 1.5vw; }
 </style>
 </head>
 <body>
@@ -246,7 +248,7 @@
   src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
   allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
 <div id="tvperde"></div>
-<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
+<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><em class="kapat-ipucu">✕ Kapatmak için tıkla / OK</em><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
 <footer>
   <div class="aciklama"><div class="renkler">
     <span><i style="background:#1f8a4c"></i>Devam</span>
@@ -546,7 +548,8 @@
   function haritaCiz() {
     if (!window.L) return;
     if (!harita) {
-      harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false });
+      harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false, dragging: false,
+        scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, tap: false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         { maxZoom: 14, className: 'koyu-harita', attribution: '© OpenStreetMap katkıcıları' }).addTo(harita);
       haritaKatman = L.layerGroup().addTo(harita);
@@ -569,8 +572,11 @@
     document.getElementById('haritaNot').textContent = bilinmeyen.length ?
       'Konumu web sitesinde olmayan: ' + bilinmeyen.join(', ') : '';
   }
+  var haritaZamani = null;
   function haritaAc(ac) {
     haritaAcik = ac;
+    clearTimeout(haritaZamani);
+    if (ac) haritaZamani = setTimeout(function () { haritaAc(false); }, 60000);   // unutulursa 1 dakikada kendiliğinden kapanır
     if (ac && tvBuyuk) tvBuyut(false);
     document.body.classList.toggle('harita-acik', ac);
     document.getElementById('haritaDugme').classList.toggle('acik', ac);
@@ -578,6 +584,7 @@
   }
   document.getElementById('haritaDugme').addEventListener('click', function (e) { e.stopPropagation(); haritaAc(!haritaAcik); });
   document.getElementById('tvperde').addEventListener('click', function () { if (haritaAcik) haritaAc(false); });
+  document.getElementById('haritaPencere').addEventListener('click', function (e) { e.stopPropagation(); haritaAc(false); });
 
   // --- Alt satır: renk açıklamaları ↔ referans bandı (kayan yazı) ---
   function kisaAd(t) {
@@ -775,7 +782,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '45';
+  var SURUM = '46';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -962,9 +969,11 @@
     var k = e.key;
     var tvDokun = document.getElementById('tvdokun');
     var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme'), tvDokun]);
-    if (haritaAcik && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); haritaAc(false); return; }
-    var odak = tumDugmeler.indexOf(document.activeElement);
     var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    if (haritaAcik && (tamamTus || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
+      e.preventDefault(); haritaAc(false); document.getElementById('haritaDugme').focus(); return;   // harita açıkken her OK/geri kapatır
+    }
+    var odak = tumDugmeler.indexOf(document.activeElement);
     if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); tvBuyut(false); return; }
     if (tamamTus && document.activeElement === tvDokun) { e.preventDefault(); tvBuyut(!tvBuyuk); return; }
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
