@@ -190,6 +190,10 @@
   .tv-kart.buyuk { position: fixed !important; z-index: 1001; box-shadow: 0 0 0 0.15vw #3a4c6e, 0 1vw 4vw rgba(0,0,0,.7); }
   #tvperde { position: fixed; inset: 0; background: rgba(4, 8, 18, 0.82); z-index: 1000; display: none; }
   body.tv-acik #tvperde { display: block; }
+  /* Alt satır taşmasın: düğmeler her zaman tam görünür, renk açıklamaları gerekirse küçülür */
+  footer .sag { flex: none; }
+  footer .aciklama { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; margin-right: 1vw; }
+  .radyo.hata { background: #4a2a2a; border-color: #a85050; color: #ffd9d9; }
 </style>
 </head>
 <body>
@@ -576,7 +580,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '39';
+  var SURUM = '40';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -630,6 +634,7 @@
     radyoDugmeleri.forEach(function (d, i) {
       var bu = i === kanal;
       d.classList.toggle('caliyor', bu && !yazi);
+      d.classList.toggle('hata', bu && !!yazi && yazi.charAt(0) === '⚠');
       d.textContent = bu && yazi ? yazi : (bu && calanKanal === i ? '❚❚ ' + KANALLAR[i].ad : '▶ ' + KANALLAR[i].ad);
     });
   }
@@ -640,11 +645,11 @@
     radyoSes = document.createElement('audio');
     radyoSes.preload = 'auto';
     document.body.appendChild(radyoSes);
-    radyoSes.addEventListener('playing', function () { dugmeleriGuncelle(calanKanal); });
+    radyoSes.addEventListener('playing', function () { tekrarSayisi = 0; dugmeleriGuncelle(calanKanal); });
     radyoSes.addEventListener('error', function () {
       var kod = radyoSes && radyoSes.error ? radyoSes.error.code : '?';
       var onceki = radyoSes && radyoSes.dataset.yedek ? radyoSes.dataset.yedek + ' / ' : '';
-      radyoDurdur('▶ Bağlanamadı (' + onceki + 'oynatıcı ' + kod + ')');
+      radyoHata(onceki + 'oynatıcı ' + kod);
     });
     dugmeleriGuncelle(kanal, '… Bağlanıyor');
 
@@ -660,11 +665,11 @@
           radyoSes.src = k.adres;
           var p2 = radyoSes.play();
           if (p2 && p2.catch) p2.catch(function (h) {
-            if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + d.details + kod + ' / ' + (h && h.name || 'hata') + ')');
+            if (radyoSes) radyoHata(d.details + kod + ' / ' + (h && h.name || 'hata'));
           });
           return;
         }
-        radyoDurdur('▶ Bağlanamadı (' + d.details + kod + ')');
+        radyoHata(d.details + kod);
       });
       radyoHls.loadSource(k.adres);
       radyoHls.attachMedia(radyoSes);
@@ -682,8 +687,24 @@
         if (radyoDugmeleri[kn]) radyoDugmeleri[kn].focus();
         return;
       }
-      if (radyoSes) radyoDurdur('▶ Oynatılamadı (' + (h && h.name || 'hata') + ')');
+      if (radyoSes) radyoHata(h && h.name || 'hata');
     });
+  }
+
+  // Yayın kesilirse/bağlanamazsa: düğmede kısa uyarı, ve kanal açık bırakıldıysa kendiliğinden yeniden dene
+  // (5 sn, 10 sn, 20 sn ... en çok 2 dakikada bir)
+  var tekrarSayisi = 0, tekrarZamani = null;
+  function radyoHata(ayrinti) {
+    var kanal = calanKanal;
+    if (kanal < 0) return;
+    radyoDurdur('⚠ ' + KANALLAR[kanal].ad);
+    if (radyoDugmeleri[kanal]) radyoDugmeleri[kanal].title = 'Bağlanamadı: ' + ayrinti + ' — yeniden deneniyor';
+    clearTimeout(tekrarZamani);
+    if (sonSesiOku() !== 'radyo:' + kanal) return;
+    var bekle = Math.min(120, 5 * Math.pow(2, tekrarSayisi++)) * 1000;
+    tekrarZamani = setTimeout(function () {
+      if (calanKanal < 0 && sonSesiOku() === 'radyo:' + kanal) { if (ntvSesAcik) ntvSesi(false); radyoBaslat(kanal); }
+    }, bekle);
   }
 
   function radyoDurdur(yazi) {
@@ -696,6 +717,7 @@
 
   // Bir kanala basınca: o kanal çalıyorsa durur, değilse (diğerini durdurup) o kanal başlar
   function kanalaBas(kanal) {
+    clearTimeout(tekrarZamani); tekrarSayisi = 0;
     if (calanKanal === kanal) { radyoDurdur(); sonSesiKaydet(''); return; }
     if (ntvSesAcik) ntvSesi(false);   // radyo açılınca TV sesi kapanır
     if (radyoSes) radyoDurdur();
