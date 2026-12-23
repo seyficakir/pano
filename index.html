@@ -199,6 +199,39 @@
   .konum b { color: #b5c3da; font-weight: 600; }
   .sitede-yok { display: inline-block; font-size: 0.95vw; font-weight: 700; color: #ffd68a; background: #3d3220; border: 0.1vw solid #8a6a2a;
     border-radius: 0.8vw; padding: 0.05vw 0.6vw; margin-left: 0.8vw; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  /* Harita penceresi */
+  .harita-dugme { font: inherit; font-size: 0.95vw; font-weight: 700; color: #fff; background: #1d3b4f; border: 0.12vw solid #2f6f8f;
+    border-radius: 2vw; padding: 0.3vw 0.85vw; cursor: pointer; }
+  .harita-dugme:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .harita-dugme.acik { background: #0e7490; border-color: #67e8f9; }
+  body.harita-acik #tvperde { display: block; }
+  #haritaPencere { position: fixed; left: 3vw; top: 3vh; right: 3vw; bottom: 3vh; z-index: 1002; display: none; flex-direction: column;
+    background: #0f1724; border: 0.15vw solid #3a4c6e; border-radius: 0.8vw; box-shadow: 0 1vw 4vw rgba(0,0,0,.7); overflow: hidden; }
+  body.harita-acik #haritaPencere { display: flex; }
+  .harita-bas { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8vw 1.4vw; color: #e8eef7; }
+  .harita-bas b { font-size: 1.6vw; letter-spacing: 0.04em; }
+  .harita-bas span { font-size: 1vw; color: #8fa0bd; }
+  .harita-bas i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; margin: 0 0.3vw 0 1vw; vertical-align: middle; }
+  #harita { flex: 1; background: #0b1220; }
+  .harita-not { padding: 0.5vw 1.4vw; font-size: 0.95vw; color: #8fa0bd; }
+  .pin { display: flex; align-items: center; gap: 0.4vw; white-space: nowrap; transform: translate(-0.55vw, -50%); }
+  .pin i { flex: none; width: 1.1vw; height: 1.1vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
+  .pin span { font: 700 1.05vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.88); border: 0.1vw solid #3a4c6e;
+    border-radius: 0.4vw; padding: 0.15vw 0.5vw; text-transform: uppercase; letter-spacing: 0.02em; }
+  .pin.aktif i { background: #1f8a4c; } .pin.bekleyen i { background: #6b7487; } .pin.bekleyen span { color: #c5ccd8; }
+  .pin.ofis i { background: #e8a33d; } .pin.ofis span { background: #e8a33d; color: #111; border-color: #e8a33d; }
+  .leaflet-container { font-family: inherit; }
+  .leaflet-control-attribution { font-size: 0.6vw !important; background: rgba(15,23,36,.7) !important; color: #6f7d93 !important; }
+  .leaflet-control-attribution a { color: #8fa0bd !important; }
+  /* Alt satır: renk açıklamaları ↔ referans bandı dönüşümlü */
+  .aciklama { position: relative; }
+  .aciklama .renkler { transition: opacity .6s; }
+  .aciklama .bant { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); overflow: hidden; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .aciklama .bant div { display: inline-block; white-space: nowrap; color: #b5c3da; font-weight: 600; will-change: transform; }
+  .aciklama .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
+  .aciklama .bant b { color: #fff; }
+  .aciklama.bant-acik .renkler { opacity: 0; }
+  .aciklama.bant-acik .bant { opacity: 1; }
 </style>
 </head>
 <body>
@@ -211,8 +244,9 @@
   src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
   allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
 <div id="tvperde"></div>
+<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
 <footer>
-  <div class="aciklama">
+  <div class="aciklama"><div class="renkler">
     <span><i style="background:#1f8a4c"></i>Devam</span>
     <span><i style="background:#2563c4"></i>Sırada</span>
     <span><i style="background:#7c4dcc"></i>Sipariş verildi</span>
@@ -223,8 +257,8 @@
     <span><i style="background:#0e8a96"></i>Planlı tarih</span>
     <span><i style="background:#f2c230"></i>Bugün</span>
     <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
-  </div>
-  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">🔇 NTV</button></span></div>
+  </div><div class="bant"><div id="bantYazi"></div></div></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">🔇 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -279,7 +313,8 @@
 
   // --- Web sitesindeki devam eden projeler (enartyapi.com/projeler.json) ---
   // Kartlara konum/kapsam satırı eklenir; panoda olup sitede olmayan proje işaretlenir.
-  var SITE_PROJELER = null, SON_SATIRLAR = null;
+  var SITE_PROJELER = null, SON_SATIRLAR = null, SITE_REF = null, HARITA_PROJELER = [];
+  try { SITE_REF = JSON.parse(localStorage.getItem('panoSiteRef') || 'null'); } catch (e) {}
   try { SITE_PROJELER = JSON.parse(localStorage.getItem('panoSite') || 'null'); } catch (e) {}
   var SITE_ESLER = { tospi: 'tosbi' };   // panodaki kısa ad → sitedeki ad (yazılışı farklı olanlar)
   function adNorm(t) {
@@ -298,13 +333,17 @@
     return null;
   }
   function siteyiAl() {
-    if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
+    if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; SITE_REF = window.ORNEK_REF || null; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
     fetch('https://enartyapi.com/projeler.json?t=' + Math.floor(Date.now() / 600000), { credentials: 'omit' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
       .then(function (v) {
         if (!v || !v.ongoing) return;
         SITE_PROJELER = v.ongoing;
         try { localStorage.setItem('panoSite', JSON.stringify(v.ongoing)); } catch (e) {}
+        if (v.references) {
+          SITE_REF = { sayi: v.completedCount || 0, adlar: v.references };
+          try { localStorage.setItem('panoSiteRef', JSON.stringify(SITE_REF)); } catch (e) {}
+        }
         if (SON_SATIRLAR) ciz(SON_SATIRLAR);
       })
       .catch(function () {});   // site okunamazsa pano eskisi gibi çalışır
@@ -341,6 +380,7 @@
     });
     gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
 
+    HARITA_PROJELER = [];
     var bolumler = [{ baslik: '', kartlar: [] }, { baslik: 'BEKLEMEDEKİ PROJELER', kartlar: [] }, { baslik: 'TAMAMLANAN PROJELER', kartlar: [] }];
     gruplar.forEach(function (g) {
       var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
@@ -348,6 +388,7 @@
       var bekleyen = g.oncelik === ONCELIK.beklemede;
       var biten = g.oncelik === ONCELIK.tamamlandi;   // tüm işleri tamamlanmış proje
       var sp = sitedeBul(g.musteri), siteUyari = '', konum = '';
+      if (!biten) HARITA_PROJELER.push({ ad: g.musteri.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), durum: bekleyen ? 'bekleyen' : 'aktif', yer: sp ? sp.location : '' });
       if (sp) {
         var yer = String(sp.location || '').replace(/,\s*İzmir\s*$/, '');
         konum = '<div class="konum">📍 <b>' + kacis(yer) + '</b>' + (sp.scope ? ' · ' + kacis(sp.scope) : '') + '</div>';
@@ -470,6 +511,106 @@
     return oran;   // 1 = bir sütun genişliğinde TV
   }
 
+  // --- Harita penceresi (Leaflet + CARTO koyu harita; ilk açılışta yüklenir) ---
+  var YERLER = {   // ilçe → yaklaşık koordinat
+    aosb: [38.497, 27.03], aliaga: [38.800, 26.972], menemen: [38.607, 27.069], kemalpasa: [38.427, 27.417], cigli: [38.495, 27.07],
+    tire: [38.089, 27.735], urla: [38.323, 26.765], torbali: [38.155, 27.36], bornova: [38.47, 27.22], bayrakli: [38.462, 27.165],
+    karsiyaka: [38.46, 27.11], konak: [38.418, 27.129], buca: [38.388, 27.175], gaziemir: [38.32, 27.13], menderes: [38.25, 27.13],
+    seferihisar: [38.197, 26.838], cesme: [38.323, 26.305], foca: [38.67, 26.757], dikili: [39.071, 26.889], bergama: [39.12, 27.18],
+    kinik: [39.087, 27.383], odemis: [38.228, 27.97], bayindir: [38.218, 27.648], selcuk: [37.95, 27.37], kiraz: [38.23, 28.2],
+    beydag: [38.085, 28.21], karaburun: [38.637, 26.512], narlidere: [38.393, 26.993], balcova: [38.389, 27.04],
+    guzelbahce: [38.37, 26.89], karabaglar: [38.37, 27.11], manisa: [38.614, 27.43], turgutlu: [38.5, 27.7], izmir: [38.42, 27.14]
+  };
+  var OFIS = [38.462, 27.165];   // Bayraklı
+  function yerBul(konum) {
+    var parcalar = String(konum || '').split(',');
+    for (var i = 0; i < parcalar.length; i++) { var k = adNorm(parcalar[i]); if (YERLER[k] && k !== 'izmir') return YERLER[k]; }
+    return null;
+  }
+  var harita = null, haritaKatman = null, haritaAcik = false, leafletYukleniyor = false;
+  function leafletYukle(sonra) {
+    if (window.L) return sonra();
+    if (leafletYukleniyor) return;
+    leafletYukleniyor = true;
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(c);
+    var k = document.createElement('script'); k.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    k.onload = function () { leafletYukleniyor = false; sonra(); };
+    k.onerror = function () { leafletYukleniyor = false; document.getElementById('haritaNot').textContent = 'Harita yüklenemedi (internet bağlantısı?)'; };
+    document.head.appendChild(k);
+  }
+  function haritaCiz() {
+    if (!window.L) return;
+    if (!harita) {
+      harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        { maxZoom: 14, subdomains: 'abcd', attribution: '© OpenStreetMap katkıcıları © CARTO' }).addTo(harita);
+      haritaKatman = L.layerGroup().addTo(harita);
+    }
+    harita.invalidateSize();
+    haritaKatman.clearLayers();
+    var noktalar = [OFIS], bilinmeyen = [], yigin = {};
+    function isaret(yer, sinif, ad) {
+      var anahtar = yer.join(','); var kay = (yigin[anahtar] = (yigin[anahtar] || 0) + 1) - 1;   // aynı ilçedekiler alt alta
+      L.marker(yer, { interactive: false, icon: L.divIcon({ className: '', iconSize: null,
+        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 2.2) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
+    }
+    HARITA_PROJELER.forEach(function (p) {
+      var yer = yerBul(p.yer);
+      if (!yer) { bilinmeyen.push(p.ad); return; }
+      noktalar.push(yer); isaret(yer, p.durum, p.ad);
+    });
+    isaret(OFIS, 'ofis', 'ENART');
+    harita.fitBounds(L.latLngBounds(noktalar).pad(0.25), { maxZoom: 11 });
+    document.getElementById('haritaNot').textContent = bilinmeyen.length ?
+      'Konumu web sitesinde olmayan: ' + bilinmeyen.join(', ') : '';
+  }
+  function haritaAc(ac) {
+    haritaAcik = ac;
+    if (ac && tvBuyuk) tvBuyut(false);
+    document.body.classList.toggle('harita-acik', ac);
+    document.getElementById('haritaDugme').classList.toggle('acik', ac);
+    if (ac) leafletYukle(haritaCiz);
+  }
+  document.getElementById('haritaDugme').addEventListener('click', function (e) { e.stopPropagation(); haritaAc(!haritaAcik); });
+  document.getElementById('tvperde').addEventListener('click', function () { if (haritaAcik) haritaAc(false); });
+
+  // --- Alt satır: renk açıklamaları ↔ referans bandı (kayan yazı) ---
+  function kisaAd(t) {
+    t = String(t || '').replace(/\s+(Aliağa|Kemalpaşa|Torbalı|Manisa)?\s*Tesisi$/i, '');
+    var kes = t.search(/\s(San\.|Sanayi|Tic\.|Ticaret|A\.Ş\.?|Ltd\.?|Şti\.?|İnş\.|İnşaat)(\s|$)/);
+    return (kes > 0 ? t.slice(0, kes) : t).trim();
+  }
+  function bantMetni() {
+    var devam = HARITA_PROJELER.length;
+    var h = '<em>◆</em><b>' + devam + '</b> devam eden proje';
+    if (SITE_REF) {
+      h += '<em>◆</em><b>' + SITE_REF.sayi + '</b> tamamlanmış proje<em>◆</em>Referanslarımız: ';
+      h += SITE_REF.adlar.slice(0, 30).map(function (a) { return kacis(kisaAd(a)); }).join(' <em>·</em> ');
+    }
+    return h;
+  }
+  (function () {
+    var kutu = document.querySelector('.aciklama'), yazi = document.getElementById('bantYazi');
+    var HIZ = 0.07;   // ekran genişliğinin binde 70'i / saniye
+    function renklereDon() { kutu.classList.remove('bant-acik'); setTimeout(banda, 25000); }
+    function banda() {
+      if (!SITE_REF) { setTimeout(banda, 60000); return; }   // referanslar gelmeden bant gösterilmez
+      yazi.innerHTML = bantMetni();
+      var en = kutu.clientWidth, uzun = yazi.scrollWidth, x = en, onceki = null;
+      yazi.style.transform = 'translateX(' + x + 'px)';
+      kutu.classList.add('bant-acik');
+      function adim(t) {
+        if (onceki !== null) x -= (t - onceki) / 1000 * window.innerWidth * HIZ;
+        onceki = t;
+        yazi.style.transform = 'translateX(' + Math.round(x) + 'px)';
+        if (x > -uzun) requestAnimationFrame(adim); else renklereDon();
+      }
+      requestAnimationFrame(adim);
+    }
+    setTimeout(banda, 25000);
+  })();
+
   // --- NTV büyütme ---
   var tvBuyuk = false, TV_EK = { x: 0, y: 0 };
   function buyukUygula() {
@@ -486,6 +627,7 @@
     tv.style.top = ((H - vh - TV_EK.y) / 2) + 'px';
   }
   function tvBuyut(ac) {
+    if (ac && haritaAcik) haritaAc(false);
     tvBuyuk = ac;
     document.body.classList.toggle('tv-acik', ac);
     tvKonumla();   // kapanınca eski yerine döner; iframe DOM'da yer değiştirmez, yayın kesilmez
@@ -629,7 +771,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '41';
+  var SURUM = '42';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -815,7 +957,8 @@
   document.addEventListener('keydown', function (e) {
     var k = e.key;
     var tvDokun = document.getElementById('tvdokun');
-    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, tvDokun]);
+    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme'), tvDokun]);
+    if (haritaAcik && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); haritaAc(false); return; }
     var odak = tumDugmeler.indexOf(document.activeElement);
     var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
     if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); tvBuyut(false); return; }
