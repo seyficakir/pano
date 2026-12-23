@@ -209,14 +209,14 @@
     background: #0f1724; border: 0.15vw solid #3a4c6e; border-radius: 0.8vw; box-shadow: 0 1vw 4vw rgba(0,0,0,.7); overflow: hidden; }
   body.harita-acik #haritaPencere { display: flex; }
   .harita-bas { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8vw 1.4vw; color: #e8eef7; }
-  .harita-bas b { font-size: 1.6vw; letter-spacing: 0.04em; }
-  .harita-bas span { font-size: 1vw; color: #8fa0bd; }
-  .harita-bas i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; margin: 0 0.3vw 0 1vw; vertical-align: middle; }
+  .harita-bas b { font-size: 2.2vw; letter-spacing: 0.04em; }
+  .harita-bas span { font-size: 1.5vw; color: #8fa0bd; }
+  .harita-bas i { display: inline-block; width: 1.1vw; height: 1.1vw; border-radius: 50%; margin: 0 0.3vw 0 1vw; vertical-align: middle; }
   #harita { flex: 1; background: #0b1220; }
-  .harita-not { padding: 0.5vw 1.4vw; font-size: 0.95vw; color: #8fa0bd; }
-  .pin { display: flex; align-items: center; gap: 0.4vw; white-space: nowrap; transform: translate(-0.55vw, -50%); }
-  .pin i { flex: none; width: 1.1vw; height: 1.1vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
-  .pin span { font: 700 1.05vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.88); border: 0.1vw solid #3a4c6e;
+  .harita-not { padding: 0.6vw 1.4vw; font-size: 1.4vw; color: #8fa0bd; }
+  .pin { display: flex; align-items: center; gap: 0.4vw; white-space: nowrap; transform: translate(-0.8vw, -50%); }
+  .pin i { flex: none; width: 1.6vw; height: 1.6vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
+  .pin span { font: 700 1.7vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.88); border: 0.1vw solid #3a4c6e;
     border-radius: 0.4vw; padding: 0.15vw 0.5vw; text-transform: uppercase; letter-spacing: 0.02em; }
   .pin.aktif i { background: #1f8a4c; } .pin.bekleyen i { background: #6b7487; } .pin.bekleyen span { color: #c5ccd8; }
   .pin.ofis i { background: #e8a33d; } .pin.ofis span { background: #e8a33d; color: #111; border-color: #e8a33d; }
@@ -557,7 +557,7 @@
     function isaret(yer, sinif, ad) {
       var anahtar = yer.join(','); var kay = (yigin[anahtar] = (yigin[anahtar] || 0) + 1) - 1;   // aynı ilçedekiler alt alta
       L.marker(yer, { interactive: false, icon: L.divIcon({ className: '', iconSize: null,
-        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 2.2) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
+        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 3.2) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
     }
     HARITA_PROJELER.forEach(function (p) {
       var yer = yerBul(p.yer);
@@ -775,7 +775,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '44';
+  var SURUM = '45';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
