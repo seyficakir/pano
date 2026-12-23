@@ -244,6 +244,17 @@
   /* Alt satır biraz yüksek: kayan logolar daha büyük görünsün */
   footer { min-height: 4.2vw; box-sizing: border-box; padding-top: 0.4vw !important; padding-bottom: 0.4vw !important; }
   footer .aciklama { align-self: stretch; display: flex; align-items: center; }
+  /* Alt satır iki hâlde: referans logoları kayar (varsayılan) ↔ tuşa basınca renk açıklamaları ve düğmeler (10 sn) */
+  footer { position: relative !important; }
+  footer .aciklama, footer .sag { transition: opacity .5s; }
+  footer.logo-modu .aciklama, footer.logo-modu .sag { opacity: 0; }
+  footer > .bant { position: absolute; left: 2vw; right: 2vw; top: 0; bottom: 0; display: flex; align-items: center; overflow: hidden;
+    opacity: 0; transition: opacity .5s; pointer-events: none; }
+  footer.logo-modu > .bant { opacity: 1; }
+  footer > .bant > div { white-space: nowrap; will-change: transform; color: #b5c3da; font-weight: 600; }
+  footer > .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
+  footer > .bant b { color: #fff; }
+  .radyo-ek.acik { background: #c0392b; border-color: #ff8a80; }
 </style>
 </head>
 <body>
@@ -257,7 +268,7 @@
   allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
 <div id="tvperde"></div>
 <div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><em class="kapat-ipucu">✕ Kapatmak için herhangi bir tuş</em><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
-<footer>
+<footer class="logo-modu">
   <div class="aciklama"><div class="renkler">
     <span><i style="background:#1f8a4c"></i>Devam</span>
     <span><i style="background:#2563c4"></i>Sırada</span>
@@ -269,8 +280,9 @@
     <span><i style="background:#0e8a96"></i>Planlı tarih</span>
     <span><i style="background:#f2c230"></i>Bugün</span>
     <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
-  </div><div class="bant"><div id="bantYazi"></div></div></div>
-  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="tvDugme" class="harita-dugme">📺 NTV</button><button id="ntvses" class="radyo-ek">🔇 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
+  </div></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">📺 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
+  <div class="bant" id="bant"><div id="bantYazi"></div></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -623,27 +635,40 @@
     }
     return h;
   }
+  var altSatir = document.querySelector('footer'), kontrolZamani = null, bantIcerik = '';
+  function bantDoldur() {
+    var h = SITE_REF && SITE_REF.logolar && SITE_REF.logolar.length ? bantLogolari() : (SITE_REF ? bantMetni() + '<em>◆</em>' : '');
+    if (h === bantIcerik) return;
+    bantIcerik = h;
+    // Aynı içerik iki kez yan yana: biri bitince öteki devralır, bant kesintisiz döner
+    document.getElementById('bantYazi').innerHTML = h ? '<span class="kopya">' + h + '</span><span class="kopya">' + h + '</span>' : '';
+  }
+  function logoModu() {
+    kontrolZamani = null;
+    if (!bantIcerik) { altSatir.classList.remove('logo-modu'); return; }   // logolar gelmediyse düğmeler görünür kalır
+    altSatir.classList.add('logo-modu');
+  }
+  // Tuşa basılınca/fare kıpırdayınca düğmeler ve renk açıklamaları görünür; 10 sn dokunulmazsa logolar geri gelir
+  function kontrolGoster() {
+    altSatir.classList.remove('logo-modu');
+    clearTimeout(kontrolZamani);
+    kontrolZamani = setTimeout(logoModu, 10000);
+  }
   (function () {
-    var kutu = document.querySelector('.aciklama'), yazi = document.getElementById('bantYazi');
-    var HIZ = 0.07;   // ekran genişliğinin binde 70'i / saniye
-    function renklereDon() { kutu.classList.remove('bant-acik'); setTimeout(banda, 25000); }
-    function banda() {
-      if (!SITE_REF) { setTimeout(banda, 60000); return; }
-      HIZ = SITE_REF.logolar && SITE_REF.logolar.length ? 0.09 : 0.07;   // referanslar gelmeden bant gösterilmez
-      var logolu = SITE_REF.logolar && SITE_REF.logolar.length;
-      yazi.innerHTML = logolu ? bantLogolari() : bantMetni();
-      var en = kutu.clientWidth, uzun = yazi.scrollWidth, x = en, onceki = null;
-      yazi.style.transform = 'translateX(' + x + 'px)';
-      kutu.classList.add('bant-acik');
-      function adim(t) {
-        if (onceki !== null) x -= (t - onceki) / 1000 * window.innerWidth * HIZ;
-        onceki = t;
+    var yazi = document.getElementById('bantYazi'), x = 0, onceki = null;
+    function adim(t) {
+      if (altSatir.classList.contains('logo-modu') && yazi.firstChild) {
+        var tek = yazi.firstChild.offsetWidth;
+        if (onceki !== null && tek) { x -= (t - onceki) / 1000 * window.innerWidth * 0.06; if (-x >= tek) x += tek; }
         yazi.style.transform = 'translateX(' + Math.round(x) + 'px)';
-        if (x > -uzun) requestAnimationFrame(adim); else renklereDon();
       }
+      onceki = t;
       requestAnimationFrame(adim);
     }
-    setTimeout(banda, 25000);
+    requestAnimationFrame(adim);
+    bantDoldur(); logoModu();
+    setInterval(function () { bantDoldur(); if (!kontrolZamani) logoModu(); }, 5000);
+    ['mousemove', 'mousedown', 'wheel'].forEach(function (o) { document.addEventListener(o, kontrolGoster, { passive: true }); });
   })();
 
   // --- NTV açılır pencere ---
@@ -669,12 +694,23 @@
     if (ac && haritaAcik) haritaAc(false);
     tvBuyuk = ac;
     document.body.classList.toggle('tv-acik', ac);
-    var td = document.getElementById('tvDugme'); if (td) td.classList.toggle('acik', ac);
+    var td = document.getElementById('ntvses');
+    if (td) { td.classList.toggle('acik', ac); td.textContent = ac ? '✕ NTV' : '📺 NTV'; }
     tvKonumla();   // kapanınca eski yerine döner; iframe DOM'da yer değiştirmez, yayın kesilmez
   }
-  document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); tvBuyut(!tvBuyuk); });
-  document.getElementById('tvperde').addEventListener('click', function () { tvBuyut(false); });
-  document.getElementById('tvDugme').addEventListener('click', function (e) { e.stopPropagation(); tvBuyut(!tvBuyuk); });
+  // NTV tek düğme: açınca yayın büyük pencerede sesli açılır (radyo susar), kapatınca ses kapanır ve önceki radyo geri gelir
+  var ntvOncekiKanal = -1;
+  function ntvAc(ac) {
+    if (ac) { ntvOncekiKanal = calanKanal; tvBuyut(true); ntvSesi(true); }
+    else {
+      tvBuyut(false);
+      if (ntvSesAcik) ntvSesi(false);
+      if (ntvOncekiKanal >= 0 && calanKanal < 0) kanalaBas(ntvOncekiKanal);
+      ntvOncekiKanal = -1;
+    }
+  }
+  document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
+  document.getElementById('tvperde').addEventListener('click', function () { if (tvBuyuk) ntvAc(false); });
   window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
 
   function tasiyor(main) {
@@ -812,7 +848,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '52';
+  var SURUM = '53';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -935,7 +971,7 @@
     if (sonSesiOku() !== 'radyo:' + kanal) return;
     var bekle = Math.min(120, 5 * Math.pow(2, tekrarSayisi++)) * 1000;
     tekrarZamani = setTimeout(function () {
-      if (calanKanal < 0 && sonSesiOku() === 'radyo:' + kanal) { if (ntvSesAcik) ntvSesi(false); radyoBaslat(kanal); }
+      if (calanKanal < 0 && !tvBuyuk && sonSesiOku() === 'radyo:' + kanal) radyoBaslat(kanal);
     }, bekle);
   }
 
@@ -969,10 +1005,8 @@
     ntvSesAcik = ac;
     if (ac) { if (radyoSes) radyoDurdur(); ntvKomut('unMute'); ntvKomut('setVolume', [100]); ntvKomut('playVideo'); }
     else ntvKomut('mute');
-    ntvSesDugme.classList.toggle('acik', ac);
-    ntvSesDugme.textContent = ac ? '🔊 NTV' : '🔇 NTV';
   }
-  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvSesi(!ntvSesAcik); sonSesiKaydet(ntvSesAcik ? 'ntv' : ''); });
+  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
 
   // Sayfa açılınca en son çalan kaynaktan devam et
   (function () {
@@ -982,10 +1016,6 @@
       var kn = +m[1]; sonKanal = kn;
       var basla = function () { if (calanKanal < 0) radyoBaslat(kn); };
       if (hlsHazir || !KANALLAR[kn].hls) basla(); else { hlsBekleyen = basla; setTimeout(function () { if (hlsBekleyen) { hlsBekleyen = null; basla(); } }, 8000); }
-    } else if (son === 'ntv') {
-      // YouTube oynatıcısı hazır olana kadar birkaç kez dene
-      ntvSesi(true);
-      [2000, 4000, 7000, 12000].forEach(function (t) { setTimeout(function () { if (ntvSesAcik) ntvSesi(true); }, t); });
     }
   })();
 
@@ -997,19 +1027,24 @@
   // Hiçbir düğme seçili değilken OK veya oynat/duraklat tuşu son kanalı açar/kapatır.
   document.addEventListener('keydown', function (e) {
     var k = e.key;
-    var tvDokun = document.getElementById('tvdokun');
-    var tumDugmeler = radyoDugmeleri.concat([document.getElementById('tvDugme'), ntvSesDugme, document.getElementById('haritaDugme')]);
+    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme')]);
     var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    // Alt satırda logolar kayarken ilk tuş yalnızca düğmeleri gösterir (bir şey açıp kapatmaz)
+    var logoluydu = altSatir.classList.contains('logo-modu');
+    kontrolGoster();
+    if (logoluydu && !haritaAcik && !tvBuyuk) {
+      e.preventDefault();
+      if (tumDugmeler.indexOf(document.activeElement) < 0) radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus();
+      return;
+    }
     if (haritaAcik && (tamamTus || k.indexOf('Arrow') === 0 || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
       e.preventDefault(); haritaAc(false); document.getElementById('haritaDugme').focus(); return;   // harita açıkken her OK/geri kapatır
     }
     var odak = tumDugmeler.indexOf(document.activeElement);
-    // TV açıkken: geri tuşu ya da OK kapatır (OK, NTV ses düğmesindeyse sesi açıp kapatır; oklar düğmelerde gezer)
-    if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4 ||
-        (tamamTus && document.activeElement !== ntvSesDugme && document.activeElement !== document.getElementById('tvDugme')))) {
-      e.preventDefault(); tvBuyut(false); document.getElementById('tvDugme').focus(); return;
+    // NTV açıkken OK ya da geri tuşu kapatır
+    if (tvBuyuk && (tamamTus || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
+      e.preventDefault(); ntvAc(false); ntvSesDugme.focus(); return;
     }
-    if (tamamTus && document.activeElement === tvDokun) { e.preventDefault(); tvBuyut(!tvBuyuk); return; }
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
       // Hiçbir düğme seçili değilken oklar yazıda gezinmesin, son kanalın düğmesine gelsin
       e.preventDefault(); radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus(); return;
