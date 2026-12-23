@@ -231,7 +231,7 @@
   .aciklama .bant div { display: inline-block; white-space: nowrap; color: #b5c3da; font-weight: 600; will-change: transform; }
   .aciklama .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
   .aciklama .bant b { color: #fff; }
-  .logo-kutu { display: inline-flex; align-items: center; justify-content: center; width: 8vw; height: 2.6vw; margin-right: 0.8vw;
+  .logo-kutu { display: inline-flex; align-items: center; justify-content: center; width: 10.5vw; height: 3.4vw; margin-right: 1vw;
     background: #f4f6fa; border-radius: 0.35vw; vertical-align: middle; overflow: hidden; }
   /* Logo resimlerinin kendi kenar boşluğu var: kutuyu doldursun diye biraz büyütülür */
   .logo-kutu img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.12); }
@@ -240,6 +240,10 @@
   .musteri .yer { font-size: 1.5vw; font-weight: 600; color: #9fb0cc; margin-left: 0.9vw; text-transform: none; letter-spacing: 0; white-space: nowrap; }
   #haritaPencere { cursor: pointer; }
   .kapat-ipucu { font-style: normal; color: #f0a03c; margin-right: 1.5vw; }
+  .tv-kart.gizli { visibility: hidden; left: -200vw !important; top: 0 !important; }
+  /* Alt satır biraz yüksek: kayan logolar daha büyük görünsün */
+  footer { min-height: 4.2vw; box-sizing: border-box; padding-top: 0.4vw !important; padding-bottom: 0.4vw !important; }
+  footer .aciklama { align-self: stretch; display: flex; align-items: center; }
 </style>
 </head>
 <body>
@@ -266,7 +270,7 @@
     <span><i style="background:#f2c230"></i>Bugün</span>
     <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
   </div><div class="bant"><div id="bantYazi"></div></div></div>
-  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">🔇 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="tvDugme" class="harita-dugme">📺 NTV</button><button id="ntvses" class="radyo-ek">🔇 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
 </footer>
 <script>
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -453,7 +457,7 @@
       satir.className = 'bolum' + (son ? ' son' : '');
       kap.appendChild(satir);
       var kolonlar = [0, 1, 2].map(function () { var k = document.createElement('div'); k.className = 'kolon'; satir.appendChild(k); return k; });
-      var ceza = son ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
+      var ceza = son && TV_PANODA ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
       // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
       var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
       b.kartlar.forEach(function (h) {
@@ -481,6 +485,13 @@
     if (!tv || !video || !kap) return;
     tv.classList.remove('buyuk');   // ölçüm her zaman normal yerinde yapılır
     tvSifirla();
+    if (!TV_PANODA) {
+      // TV panoda yer kaplamaz: kapalıyken görünmez (yayın arkada sessizce sürer), açılınca ekranın önüne gelir
+      Array.prototype.forEach.call(kap.querySelectorAll('.ayrac'), function (a) { a.style.marginRight = ''; });
+      tv.classList.toggle('gizli', !tvBuyuk);
+      if (tvBuyuk) buyukUygula();
+      return 99;
+    }
     var alan = kutu(kap, main);
     var kolonlar = kap.querySelectorAll('.kolon');
     var kolonG = kolonlar.length ? kolonlar[0].offsetWidth : alan.r - alan.x;
@@ -635,13 +646,17 @@
     setTimeout(banda, 25000);
   })();
 
-  // --- NTV büyütme ---
+  // --- NTV açılır pencere ---
+  var TV_PANODA = false;   // true yapılırsa TV yine panonun sağ altında küçük olarak durur
   var tvBuyuk = false, TV_EK = { x: 0, y: 0 };
   function buyukUygula() {
     var main = document.getElementById('pano'), tv = document.getElementById('tvkart');
     var video = tv.querySelector('.tv');
     var z = parseFloat(main.style.zoom) || 1;            // pano küçültülmüşse ölçüler ona göre çevrilir
     var W = window.innerWidth / z, H = window.innerHeight / z;
+    var cs = getComputedStyle(tv);
+    TV_EK = { x: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth),
+              y: parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) };
     var vw = Math.min(W * 0.94 - TV_EK.x, (H * 0.94 - TV_EK.y) * 16 / 9), vh = vw * 9 / 16;
     tv.classList.add('buyuk');
     video.style.paddingTop = '0';
@@ -654,10 +669,12 @@
     if (ac && haritaAcik) haritaAc(false);
     tvBuyuk = ac;
     document.body.classList.toggle('tv-acik', ac);
+    var td = document.getElementById('tvDugme'); if (td) td.classList.toggle('acik', ac);
     tvKonumla();   // kapanınca eski yerine döner; iframe DOM'da yer değiştirmez, yayın kesilmez
   }
   document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); tvBuyut(!tvBuyuk); });
   document.getElementById('tvperde').addEventListener('click', function () { tvBuyut(false); });
+  document.getElementById('tvDugme').addEventListener('click', function (e) { e.stopPropagation(); tvBuyut(!tvBuyuk); });
   window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
 
   function tasiyor(main) {
@@ -795,7 +812,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '51';
+  var SURUM = '52';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -981,13 +998,17 @@
   document.addEventListener('keydown', function (e) {
     var k = e.key;
     var tvDokun = document.getElementById('tvdokun');
-    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme'), tvDokun]);
+    var tumDugmeler = radyoDugmeleri.concat([document.getElementById('tvDugme'), ntvSesDugme, document.getElementById('haritaDugme')]);
     var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
     if (haritaAcik && (tamamTus || k.indexOf('Arrow') === 0 || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
       e.preventDefault(); haritaAc(false); document.getElementById('haritaDugme').focus(); return;   // harita açıkken her OK/geri kapatır
     }
     var odak = tumDugmeler.indexOf(document.activeElement);
-    if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) { e.preventDefault(); tvBuyut(false); return; }
+    // TV açıkken: geri tuşu ya da OK kapatır (OK, NTV ses düğmesindeyse sesi açıp kapatır; oklar düğmelerde gezer)
+    if (tvBuyuk && (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4 ||
+        (tamamTus && document.activeElement !== ntvSesDugme && document.activeElement !== document.getElementById('tvDugme')))) {
+      e.preventDefault(); tvBuyut(false); document.getElementById('tvDugme').focus(); return;
+    }
     if (tamamTus && document.activeElement === tvDokun) { e.preventDefault(); tvBuyut(!tvBuyuk); return; }
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
       // Hiçbir düğme seçili değilken oklar yazıda gezinmesin, son kanalın düğmesine gelsin
