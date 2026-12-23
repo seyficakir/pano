@@ -215,13 +215,13 @@
   #harita { flex: 1; background: #0b1220; }
   .harita-not { padding: 0.6vw 1.4vw; font-size: 1.4vw; color: #8fa0bd; }
   .pin { display: flex; align-items: center; gap: 0.4vw; white-space: nowrap; transform: translate(-0.8vw, -50%); }
-  .pin i { flex: none; width: 1.6vw; height: 1.6vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
-  .pin span { font: 700 1.7vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.88); border: 0.1vw solid #3a4c6e;
-    border-radius: 0.4vw; padding: 0.15vw 0.5vw; text-transform: uppercase; letter-spacing: 0.02em; }
+  .pin i { flex: none; width: 1.3vw; height: 1.3vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
+  .pin span { font: 600 1.35vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.55); border: 0;
+    border-radius: 0.4vw; padding: 0.15vw 0.5vw; text-transform: none; letter-spacing: 0; color: #dfe6f1; }
   .pin.aktif i { background: #1f8a4c; } .pin.bekleyen i { background: #6b7487; } .pin.bekleyen span { color: #c5ccd8; }
   .pin.ofis i { background: #e8a33d; } .pin.ofis span { background: #e8a33d; color: #111; border-color: #e8a33d; }
   .leaflet-container { font-family: inherit; }
-  .koyu-harita { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.9) saturate(0.6); }   /* açık haritayı panoya uygun koyulaştırır */
+  .koyu-harita { filter: invert(1) hue-rotate(180deg) brightness(0.6) contrast(0.75) saturate(0.4); }   /* açık haritayı panoya uygun koyulaştırır */
   .leaflet-control-attribution { font-size: 0.6vw !important; background: rgba(15,23,36,.7) !important; color: #6f7d93 !important; }
   .leaflet-control-attribution a { color: #8fa0bd !important; }
   /* Alt satır: renk açıklamaları ↔ referans bandı dönüşümlü */
@@ -248,7 +248,7 @@
   src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
   allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
 <div id="tvperde"></div>
-<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><em class="kapat-ipucu">✕ Kapatmak için tıkla / OK</em><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
+<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><em class="kapat-ipucu">✕ Kapatmak için herhangi bir tuş</em><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
 <footer>
   <div class="aciklama"><div class="renkler">
     <span><i style="background:#1f8a4c"></i>Devam</span>
@@ -549,7 +549,7 @@
     if (!window.L) return;
     if (!harita) {
       harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false, dragging: false,
-        scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, tap: false });
+        scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, tap: false, zoomSnap: 0.1 });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         { maxZoom: 14, className: 'koyu-harita', attribution: '© OpenStreetMap katkıcıları' }).addTo(harita);
       haritaKatman = L.layerGroup().addTo(harita);
@@ -560,7 +560,7 @@
     function isaret(yer, sinif, ad) {
       var anahtar = yer.join(','); var kay = (yigin[anahtar] = (yigin[anahtar] || 0) + 1) - 1;   // aynı ilçedekiler alt alta
       L.marker(yer, { interactive: false, icon: L.divIcon({ className: '', iconSize: null,
-        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 3.2) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
+        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 2.6) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
     }
     HARITA_PROJELER.forEach(function (p) {
       var yer = yerBul(p.yer);
@@ -568,7 +568,8 @@
       noktalar.push(yer); isaret(yer, p.durum, p.ad);
     });
     isaret(OFIS, 'ofis', 'ENART');
-    harita.fitBounds(L.latLngBounds(noktalar).pad(0.25), { maxZoom: 11 });
+    // Projelere yakın: kenarda yalnızca etiketlere yetecek kadar pay (etiketler noktanın sağında)
+    harita.fitBounds(L.latLngBounds(noktalar), { maxZoom: 12, paddingTopLeft: [30, 30], paddingBottomRight: [Math.round(window.innerWidth * 0.12), 40] });
     document.getElementById('haritaNot').textContent = bilinmeyen.length ?
       'Konumu web sitesinde olmayan: ' + bilinmeyen.join(', ') : '';
   }
@@ -782,7 +783,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '46';
+  var SURUM = '47';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
@@ -970,7 +971,7 @@
     var tvDokun = document.getElementById('tvdokun');
     var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme'), tvDokun]);
     var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
-    if (haritaAcik && (tamamTus || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
+    if (haritaAcik && (tamamTus || k.indexOf('Arrow') === 0 || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
       e.preventDefault(); haritaAc(false); document.getElementById('haritaDugme').focus(); return;   // harita açıkken her OK/geri kapatır
     }
     var odak = tumDugmeler.indexOf(document.activeElement);
