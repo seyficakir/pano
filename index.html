@@ -248,9 +248,11 @@
   footer { position: relative !important; }
   footer .aciklama, footer .sag { transition: opacity .5s; }
   footer.logo-modu .aciklama, footer.logo-modu .sag { opacity: 0; }
-  footer > .bant { position: absolute; left: 2vw; right: 2vw; top: 0; bottom: 0; display: flex; align-items: center; overflow: hidden;
-    opacity: 0; transition: opacity .5s; pointer-events: none; }
-  footer.logo-modu > .bant { opacity: 1; }
+  /* Bant kendi zeminiyle alt satırın tamamını örter: düğmeler arkada kalsa bile görünmez */
+  footer > .bant { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 0 2vw; display: flex; align-items: center; overflow: hidden;
+    background: #0f1724; z-index: 5; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; pointer-events: none; }
+  footer.logo-modu > .bant { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
+  footer.logo-modu .aciklama, footer.logo-modu .sag { visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
   footer > .bant > div { white-space: nowrap; will-change: transform; color: #b5c3da; font-weight: 600; }
   footer > .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
   footer > .bant b { color: #fff; }
@@ -648,11 +650,11 @@
     if (!bantIcerik) { altSatir.classList.remove('logo-modu'); return; }   // logolar gelmediyse düğmeler görünür kalır
     altSatir.classList.add('logo-modu');
   }
-  // Tuşa basılınca/fare kıpırdayınca düğmeler ve renk açıklamaları görünür; 10 sn dokunulmazsa logolar geri gelir
+  // Tuşa basılınca/fare kıpırdayınca düğmeler ve renk açıklamaları görünür; 5 sn dokunulmazsa logolar geri gelir
   function kontrolGoster() {
     altSatir.classList.remove('logo-modu');
     clearTimeout(kontrolZamani);
-    kontrolZamani = setTimeout(logoModu, 10000);
+    kontrolZamani = setTimeout(logoModu, 5000);
   }
   (function () {
     var yazi = document.getElementById('bantYazi'), x = 0, onceki = null;
@@ -848,7 +850,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '53';
+  var SURUM = '54';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
