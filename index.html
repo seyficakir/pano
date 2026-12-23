@@ -232,6 +232,7 @@
   .aciklama .bant b { color: #fff; }
   .aciklama.bant-acik .renkler { opacity: 0; }
   .aciklama.bant-acik .bant { opacity: 1; }
+  .musteri .yer { font-size: 1.5vw; font-weight: 600; color: #9fb0cc; margin-left: 0.9vw; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -390,15 +391,17 @@
       var sp = sitedeBul(g.musteri), siteUyari = '', konum = '';
       if (!biten) HARITA_PROJELER.push({ ad: g.musteri.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), durum: bekleyen ? 'bekleyen' : 'aktif', yer: sp ? sp.location : '' });
       if (sp) {
-        var yer = String(sp.location || '').replace(/,\s*İzmir\s*$/, '');
-        konum = '<div class="konum">📍 <b>' + kacis(yer) + '</b>' + (sp.scope ? ' · ' + kacis(sp.scope) : '') + '</div>';
+        // Yalnızca ilçe: "AOSB, Çiğli, İzmir" → "Çiğli"; proje adının yanında, biraz küçük
+        var yer = String(sp.location || '').split(',').map(function (x) { return x.trim(); })
+          .filter(function (x) { return x && x !== 'İzmir'; }).pop() || '';
+        if (yer) konum = '<span class="yer">📍 ' + kacis(yer) + '</span>';
         if (biten) siteUyari = '<span class="sitede-yok">🌐 sitede hâlâ devam ediyor</span>';
       } else if (SITE_PROJELER && !biten) {
         siteUyari = '<span class="sitede-yok">🌐 sitede yok</span>';
       }
       bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
-        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + siteUyari + '</div><div class="kisiler">' +
-        g.kisiler.map(kisiRozeti).join('') + '</div></div>' + konum +
+        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div><div class="kisiler">' +
+        g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
           return '<div class="yapi-blok">' + (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
             y.isler.map(function (i) {
@@ -771,7 +774,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '42';
+  var SURUM = '43';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
