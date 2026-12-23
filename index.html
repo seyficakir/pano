@@ -194,6 +194,11 @@
   footer .sag { flex: none; }
   footer .aciklama { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; margin-right: 1vw; }
   .radyo.hata { background: #4a2a2a; border-color: #a85050; color: #ffd9d9; }
+  /* Web sitesinden: konum ve kapsam satırı, sitede olmayan projeye uyarı */
+  .konum { font-size: 1.05vw; color: #8fa0bd; margin: -0.3vw 0 0.5vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .konum b { color: #b5c3da; font-weight: 600; }
+  .sitede-yok { display: inline-block; font-size: 0.95vw; font-weight: 700; color: #ffd68a; background: #3d3220; border: 0.1vw solid #8a6a2a;
+    border-radius: 0.8vw; padding: 0.05vw 0.6vw; margin-left: 0.8vw; vertical-align: middle; letter-spacing: 0; text-transform: none; }
 </style>
 </head>
 <body>
@@ -272,7 +277,41 @@
     return '<span class="kisi"' + stil + baslik + '>' + kacis(k) + '</span>';
   }
 
+  // --- Web sitesindeki devam eden projeler (enartyapi.com/projeler.json) ---
+  // Kartlara konum/kapsam satırı eklenir; panoda olup sitede olmayan proje işaretlenir.
+  var SITE_PROJELER = null, SON_SATIRLAR = null;
+  try { SITE_PROJELER = JSON.parse(localStorage.getItem('panoSite') || 'null'); } catch (e) {}
+  var SITE_ESLER = { tospi: 'tosbi' };   // panodaki kısa ad → sitedeki ad (yazılışı farklı olanlar)
+  function adNorm(t) {
+    return String(t || '').replace(/\([^)]*\)/g, '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
+      .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+      .replace(/[^a-z0-9]/g, '');
+  }
+  function sitedeBul(ad) {
+    if (!SITE_PROJELER) return null;
+    var n = adNorm(ad); n = SITE_ESLER[n] || n;
+    if (!n) return null;
+    for (var i = 0; i < SITE_PROJELER.length; i++) {
+      var s = adNorm(SITE_PROJELER[i].client);
+      if (s.indexOf(n) === 0 || n.indexOf(s) === 0) return SITE_PROJELER[i];
+    }
+    return null;
+  }
+  function siteyiAl() {
+    if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
+    fetch('https://enartyapi.com/projeler.json?t=' + Math.floor(Date.now() / 600000), { credentials: 'omit' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (v) {
+        if (!v || !v.ongoing) return;
+        SITE_PROJELER = v.ongoing;
+        try { localStorage.setItem('panoSite', JSON.stringify(v.ongoing)); } catch (e) {}
+        if (SON_SATIRLAR) ciz(SON_SATIRLAR);
+      })
+      .catch(function () {});   // site okunamazsa pano eskisi gibi çalışır
+  }
+
   function ciz(satirlar) {
+    SON_SATIRLAR = satirlar;
     // Boş bırakılan Sorumlu / Müşteri / Yapı hücreleri bir üstteki satırdan devam eder
     var onceki = { sorumlu: '', musteri: '', yapi: '' };
     var gruplar = [], indeks = {};
@@ -308,9 +347,17 @@
       // Tüm işleri beklemede olan projeler ayrı bir bölümde, soluk gösterilir
       var bekleyen = g.oncelik === ONCELIK.beklemede;
       var biten = g.oncelik === ONCELIK.tamamlandi;   // tüm işleri tamamlanmış proje
+      var sp = sitedeBul(g.musteri), siteUyari = '', konum = '';
+      if (sp) {
+        var yer = String(sp.location || '').replace(/,\s*İzmir\s*$/, '');
+        konum = '<div class="konum">📍 <b>' + kacis(yer) + '</b>' + (sp.scope ? ' · ' + kacis(sp.scope) : '') + '</div>';
+        if (biten) siteUyari = '<span class="sitede-yok">🌐 sitede hâlâ devam ediyor</span>';
+      } else if (SITE_PROJELER && !biten) {
+        siteUyari = '<span class="sitede-yok">🌐 sitede yok</span>';
+      }
       bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
-        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + '</div><div class="kisiler">' +
-        g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
+        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + siteUyari + '</div><div class="kisiler">' +
+        g.kisiler.map(kisiRozeti).join('') + '</div></div>' + konum +
         g.yapilar.map(function (y) {
           return '<div class="yapi-blok">' + (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
             y.isler.map(function (i) {
@@ -574,13 +621,15 @@
   saatiGuncelle();
   setInterval(saatiGuncelle, 15000);
   veriyiAl();
-  setInterval(veriyiAl, 2 * 60 * 1000);          // tablo 2 dakikada bir okunur
+  setInterval(veriyiAl, 2 * 60 * 1000);
+  siteyiAl();
+  setInterval(siteyiAl, 30 * 60 * 1000);         // site listesi yarım saatte bir okunur          // tablo 2 dakikada bir okunur
   anlikKuruAl();
   setInterval(anlikKuruAl, 60 * 1000);           // anlık kur dakikada bir okunur
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '40';
+  var SURUM = '41';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
