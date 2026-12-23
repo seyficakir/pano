@@ -360,7 +360,7 @@
   }
   function siteyiAl() {
     if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; SITE_REF = window.ORNEK_REF || null; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
-    fetch('https://enartyapi.com/projeler.json?t=' + Math.floor(Date.now() / 600000), { credentials: 'omit' })
+    fetch('https://enartyapi.com/projeler.json?t=' + Math.floor(Date.now() / 120000), { credentials: 'omit' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
       .then(function (v) {
         if (!v || !v.ongoing) return;
@@ -844,13 +844,13 @@
   veriyiAl();
   setInterval(veriyiAl, 2 * 60 * 1000);
   siteyiAl();
-  setInterval(siteyiAl, 30 * 60 * 1000);         // site listesi yarım saatte bir okunur          // tablo 2 dakikada bir okunur
+  setInterval(siteyiAl, 2 * 60 * 1000);          // site listesi 2 dakikada bir okunur          // tablo 2 dakikada bir okunur
   anlikKuruAl();
   setInterval(anlikKuruAl, 60 * 1000);           // anlık kur dakikada bir okunur
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '54';
+  var SURUM = '55';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
