@@ -257,6 +257,14 @@
   footer > .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
   footer > .bant b { color: #fff; }
   .radyo-ek.acik { background: #c0392b; border-color: #ff8a80; }
+  /* Daha sık yerleşim: boşluklar biraz daraltıldı, kazanılan yer yazılara gider */
+  .kart { padding: 0.7vw 1vw; margin-bottom: 0.9vw; }
+  .bas { margin-bottom: 0.3vw; }
+  .yapi-blok { margin-top: 0.4vw; }
+  .yapi { padding: 0.25vw 0.8vw 0.15vw; }
+  .satir { padding: 0.2vw 0; }
+  .ayrac { margin: 0.1vw 0 0.6vw !important; }
+  .kisiler { flex: none; flex-wrap: nowrap; }   /* kişi rozetleri tek satırda kalsın */
 </style>
 </head>
 <body>
@@ -730,10 +738,12 @@
 
   // Kartlar sığana ve TV için en az ~bir sütun genişliğinde boş yer kalana kadar pano küçültülür
   var TV_EN_AZ = 0.85;
+  var PANO_EN_BUYUK = 1.4;   // kartlar az olunca pano en fazla %140'a kadar büyür
   function olcekle() {
     var main = document.getElementById('pano');
-    var z = 1;
-    main.style.zoom = 1;
+    // Yer varsa yazılar büyür: en büyük boyuttan başlanır, sığana kadar küçültülür
+    var z = PANO_EN_BUYUK;
+    main.style.zoom = z.toFixed(2);
     var tv = document.getElementById('tvkart');
     var kontrol = function () {
       if (tv) { tv.style.top = '0px'; tv.style.left = '0px'; }   // TV'nin eski yeri ölçümü bozmasın
@@ -850,7 +860,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '55';
+  var SURUM = '56';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
