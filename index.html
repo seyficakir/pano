@@ -221,6 +221,7 @@
   .pin.aktif i { background: #1f8a4c; } .pin.bekleyen i { background: #6b7487; } .pin.bekleyen span { color: #c5ccd8; }
   .pin.ofis i { background: #e8a33d; } .pin.ofis span { background: #e8a33d; color: #111; border-color: #e8a33d; }
   .leaflet-container { font-family: inherit; }
+  .koyu-harita { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.9) saturate(0.6); }   /* açık haritayı panoya uygun koyulaştırır */
   .leaflet-control-attribution { font-size: 0.6vw !important; background: rgba(15,23,36,.7) !important; color: #6f7d93 !important; }
   .leaflet-control-attribution a { color: #8fa0bd !important; }
   /* Alt satır: renk açıklamaları ↔ referans bandı dönüşümlü */
@@ -546,8 +547,8 @@
     if (!window.L) return;
     if (!harita) {
       harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        { maxZoom: 14, subdomains: 'abcd', attribution: '© OpenStreetMap katkıcıları © CARTO' }).addTo(harita);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 14, className: 'koyu-harita', attribution: '© OpenStreetMap katkıcıları' }).addTo(harita);
       haritaKatman = L.layerGroup().addTo(harita);
     }
     harita.invalidateSize();
@@ -774,7 +775,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '43';
+  var SURUM = '44';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
