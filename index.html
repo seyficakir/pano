@@ -231,10 +231,10 @@
   .aciklama .bant div { display: inline-block; white-space: nowrap; color: #b5c3da; font-weight: 600; will-change: transform; }
   .aciklama .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
   .aciklama .bant b { color: #fff; }
-  .logo-kutu { display: inline-flex; align-items: center; justify-content: center; width: 7.4vw; height: 2.6vw; margin-right: 0.8vw;
+  .logo-kutu { display: inline-flex; align-items: center; justify-content: center; width: 8vw; height: 2.6vw; margin-right: 0.8vw;
     background: #f4f6fa; border-radius: 0.35vw; vertical-align: middle; overflow: hidden; }
   /* Logo resimlerinin kendi kenar boşluğu var: kutuyu doldursun diye biraz büyütülür */
-  .logo-kutu img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.35); }
+  .logo-kutu img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.12); }
   .aciklama.bant-acik .renkler { opacity: 0; }
   .aciklama.bant-acik .bant { opacity: 1; }
   .musteri .yer { font-size: 1.5vw; font-weight: 600; color: #9fb0cc; margin-left: 0.9vw; text-transform: none; letter-spacing: 0; white-space: nowrap; }
@@ -795,7 +795,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '50';
+  var SURUM = '51';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
