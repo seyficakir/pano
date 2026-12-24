@@ -678,7 +678,10 @@
     requestAnimationFrame(adim);
     bantDoldur(); logoModu();
     setInterval(function () { bantDoldur(); if (!kontrolZamani) logoModu(); }, 5000);
-    ['mousemove', 'mousedown', 'wheel'].forEach(function (o) { document.addEventListener(o, kontrolGoster, { passive: true }); });
+    // Fare: kıpırdamak logoları durdurmaz, yalnızca tıklama düğmeleri gösterir.
+    // Düğmeler görünürken fare alt satırın üstünde gezerse süre uzar (düğmeye giderken kaybolmasın).
+    document.addEventListener('mousedown', kontrolGoster, { passive: true });
+    altSatir.addEventListener('mousemove', function () { if (!altSatir.classList.contains('logo-modu')) kontrolGoster(); }, { passive: true });
   })();
 
   // --- NTV açılır pencere ---
@@ -860,7 +863,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '56';
+  var SURUM = '57';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
