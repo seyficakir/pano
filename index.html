@@ -265,6 +265,16 @@
   .satir { padding: 0.2vw 0; }
   .ayrac { margin: 0.1vw 0 0.6vw !important; }
   .kisiler { flex: none; flex-wrap: nowrap; }   /* kişi rozetleri tek satırda kalsın */
+  /* Teslim tarihi: yapı başlığının sağında; 7 gün veya az kalınca sarı, geçince kırmızı */
+  .yapi { display: flex; justify-content: space-between; align-items: center; gap: 0.6vw; }
+  .teslim { font-size: 1.05vw; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap;
+    padding: 0.1vw 0.55vw; border-radius: 1vw; border: 0.12vw solid #8796b0; color: #d6deeb; }
+  .teslim::before { content: "⚑ "; }
+  .teslim.yakin { border-color: #f2c230; color: #f2c230; }
+  .teslim.gecti { border-color: #e5484d; background: #d03a2f; color: #fff; }
+  .yapi-blok.teslim-yakin { border-left-color: #f2c230; }
+  .yapi-blok.teslim-gecti { border-left-color: #e5484d; }
+  .renkler i.teslim-i { background: transparent !important; border: 0.12vw solid #8796b0; }
 </style>
 </head>
 <body>
@@ -290,6 +300,7 @@
     <span><i style="background:#0e8a96"></i>Planlı tarih</span>
     <span><i style="background:#f2c230"></i>Bugün</span>
     <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
+    <span><i class="teslim-i"></i>⚑ Teslim</span>
   </div></div>
   <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">📺 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
   <div class="bant" id="bant"><div id="bantYazi"></div></div>
@@ -331,6 +342,22 @@
     if (d === 'sipariş verildi') return { sinif: 'siparis-verildi', yazi: 'Sipariş verildi' };
     if (d === 'sipariş verilmedi') return { sinif: 'siparis-verilmedi', yazi: 'Sipariş verilmedi' };
     return { sinif: 'beklemede', yazi: durum || '—' };
+  }
+
+  // Teslim tarihi: tabloda Aşama sütununa "Teslim", Tarih sütununa teslim günü yazılan satır.
+  // O satır iş olarak gösterilmez; yapının başlığında rozet olur. Tarih yoksa hiçbir şey görünmez.
+  function teslimMi(asama) { return String(asama || '').trim().toLocaleLowerCase('tr') === 'teslim'; }
+  function teslimRozeti(tarih) {
+    var p = String(tarih || '').split('-');
+    if (p.length !== 3) return null;
+    var t = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(t)) return null;
+    var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+    var fark = Math.round((t - bugun) / 86400000);
+    var gun = iki(t.getDate()) + '.' + iki(t.getMonth() + 1);
+    if (fark < 0) return { sinif: 'gecti', yazi: 'Teslim ' + gun + ' · ' + (-fark) + ' gün geçti' };
+    if (fark === 0) return { sinif: 'gecti', yazi: 'Teslim bugün' };
+    return { sinif: fark <= 7 ? 'yakin' : '', yazi: 'Teslim ' + gun + ' · ' + fark + ' gün kaldı' };
   }
 
   // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda.
@@ -398,7 +425,9 @@
       var g = indeks[m];
       onceki.sorumlu.split(/[,\s]+/).forEach(function (k) { if (k && g.kisiler.indexOf(k) < 0) g.kisiler.push(k); });
       var y = onceki.yapi || '';
-      if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [] }; g.yapilar.push(g.yIndeks[y]); }
+      if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [], teslim: '' }; g.yapilar.push(g.yIndeks[y]); }
+      if (s.teslim) g.yIndeks[y].teslim = s.teslim;   // ileride ayrı "Teslim" sütunu gelirse
+      if (teslimMi(s.asama)) { if (s.tarih) g.yIndeks[y].teslim = s.tarih; return; }
       if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih), yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
 
@@ -408,6 +437,9 @@
       // Proje içindeki yapılar ve aşamalar tablodaki sırasıyla kalır; sadece projenin önceliği hesaplanır
       g.yapilar.forEach(function (y) {
         y.oncelik = y.isler.reduce(function (en, i) { return Math.min(en, ONCELIK[i.r.sinif]); }, 9);
+        // İşlerin hepsi tamamlandıysa teslim rozeti gösterilmez
+        var bitti = y.isler.length && y.isler.every(function (i) { return i.r.sinif === 'tamamlandi'; });
+        y.tr = bitti ? null : teslimRozeti(y.teslim);
       });
       g.oncelik = g.yapilar.reduce(function (en, y) { return Math.min(en, y.oncelik); }, 9);
       g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 2; }).length; }, 0);
@@ -436,7 +468,9 @@
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div><div class="kisiler">' +
         g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
         g.yapilar.map(function (y) {
-          return '<div class="yapi-blok">' + (y.ad ? '<div class="yapi">' + kacis(y.ad) + '</div>' : '') +
+          var tr = y.tr ? '<span class="teslim ' + y.tr.sinif + '">' + kacis(y.tr.yazi) + '</span>' : '';
+          return '<div class="yapi-blok' + (y.tr && y.tr.sinif ? ' teslim-' + y.tr.sinif : '') + '">' +
+            (y.ad || tr ? '<div class="yapi"><span>' + kacis(y.ad) + '</span>' + tr + '</div>' : '') +
             y.isler.map(function (i) {
               // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
               var cubuk = i.yuzde === null ? '' :
@@ -863,7 +897,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '57';
+  var SURUM = '58';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
