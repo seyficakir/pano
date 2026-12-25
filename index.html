@@ -348,9 +348,10 @@
   // O satır iş olarak gösterilmez; yapının başlığında rozet olur. Tarih yoksa hiçbir şey görünmez.
   function teslimMi(asama) { return String(asama || '').trim().toLocaleLowerCase('tr') === 'teslim'; }
   function teslimRozeti(tarih) {
-    var p = String(tarih || '').split('-');
-    if (p.length !== 3) return null;
-    var t = new Date(+p[0], +p[1] - 1, +p[2]);
+    // "2027-01-15" (betiğin gönderdiği) ya da "15.01.2027" (tabloya yazıldığı gibi) kabul edilir
+    var m = String(tarih || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})|^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+    if (!m) return null;
+    var t = m[1] ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(+m[6], +m[5] - 1, +m[4]);
     if (isNaN(t)) return null;
     var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
     var fark = Math.round((t - bugun) / 86400000);
@@ -426,7 +427,7 @@
       onceki.sorumlu.split(/[,\s]+/).forEach(function (k) { if (k && g.kisiler.indexOf(k) < 0) g.kisiler.push(k); });
       var y = onceki.yapi || '';
       if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [], teslim: '' }; g.yapilar.push(g.yIndeks[y]); }
-      if (s.teslim) g.yIndeks[y].teslim = s.teslim;   // ileride ayrı "Teslim" sütunu gelirse
+      if (s.teslim) g.yIndeks[y].teslim = s.teslim;   // tablodaki "Teslim" sütunu (H)
       if (teslimMi(s.asama)) { if (s.tarih) g.yIndeks[y].teslim = s.tarih; return; }
       if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, r: rozet(s.durum, s.tarih), yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
@@ -897,7 +898,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '58';
+  var SURUM = '59';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
