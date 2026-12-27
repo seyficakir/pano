@@ -277,6 +277,8 @@
   .renkler i.teslim-i { background: transparent !important; border: 0.12vw solid #8796b0; }
   /* Tarihli işte iki rozet yan yana: tarih + durum */
   .rozetler { display: inline-flex; gap: 0.35vw; flex: none; white-space: nowrap; }
+  /* İş ve proje adları tek satırda kalır; sığmazsa pano küçülür (dar/dik ekranda rozetler yazının üstüne binmesin) */
+  .asama, .musteri { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -831,6 +833,8 @@
     function yanaTasiyor() {
       var kartlar = kap.querySelectorAll('.kart');
       for (var i = 0; i < kartlar.length; i++) if (kartlar[i].scrollWidth > kartlar[i].clientWidth + 1) return true;
+      var sollar = kap.querySelectorAll('.satir .sol');   // iş adı rozetin altına giriyor mu
+      for (var j = 0; j < sollar.length; j++) if (sollar[j].scrollWidth > sollar[j].clientWidth + 1) return true;
       return false;
     }
     // Yükseklik genişliğe pek bağlı değil (yazılar vw ile); birkaç adımda doğru ölçeğe oturur
