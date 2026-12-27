@@ -275,6 +275,8 @@
   .yapi-blok.teslim-yakin { border-left-color: #f2c230; }
   .yapi-blok.teslim-gecti { border-left-color: #e5484d; }
   .renkler i.teslim-i { background: transparent !important; border: 0.12vw solid #8796b0; }
+  /* İş ve proje adları tek satırda kalır; sığmazsa pano küçülür (dar/dik ekranda rozetler yazının üstüne binmesin) */
+  .asama, .musteri { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -760,6 +762,25 @@
   document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
   document.getElementById('tvperde').addEventListener('click', function () { if (tvBuyuk) ntvAc(false); });
   window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
+  // Başlık (kurlar) ya da alt şerit yükseklik değiştirirse, sekme yeniden öne gelirse pano yeniden sığdırılır
+  (function () {
+    var sonBoy = '', bekliyor = false;
+    function denetle() {
+      bekliyor = false;
+      var m = document.getElementById('pano');
+      var b = m ? m.clientWidth + 'x' + m.clientHeight : '';
+      if (b === sonBoy) return;
+      sonBoy = b;
+      if (SON_SATIRLAR) { olcekle(); tvKonumla(); }
+    }
+    function sonra() { if (!bekliyor) { bekliyor = true; requestAnimationFrame(denetle); } }
+    if (window.ResizeObserver) new ResizeObserver(sonra).observe(document.getElementById('pano'));
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { sonBoy = ''; sonra(); } });
+    window.addEventListener('pageshow', function () { sonBoy = ''; sonra(); });
+    window.addEventListener('orientationchange', function () { sonBoy = ''; setTimeout(sonra, 300); });
+    // Güvenlik ağı: yarım dakikada bir yeniden ölçülür (yazı tipi geç yüklendiyse vb.)
+    setInterval(function () { if (SON_SATIRLAR && !document.hidden) { olcekle(); tvKonumla(); } }, 30000);
+  })();
 
   function tasiyor(main) {
     if (main.scrollWidth > main.clientWidth + 2 || main.scrollHeight > main.clientHeight + 2) return true;
@@ -777,7 +798,49 @@
   // Kartlar sığana ve TV için en az ~bir sütun genişliğinde boş yer kalana kadar pano küçültülür
   var TV_EN_AZ = 0.85;
   var PANO_EN_BUYUK = 1.4;   // kartlar az olunca pano en fazla %140'a kadar büyür
+
+  // Ölçekleme: kartlar "transform: scale" ile büyütülür/küçültülür.
+  // Eskiden CSS "zoom" kullanılıyordu; iPad Safari'de zoom altında yapılan ölçümler yanlış çıktığı için
+  // son satırlar alt şeridin altında kalıyordu. Burada ölçümler hep ölçeksiz (offsetHeight/scrollWidth) yapılır,
+  // bu yüzden her tarayıcıda aynı sonucu verir.
   function olcekle() {
+    if (TV_PANODA) return olcekleZoom();   // TV panoda küçük kutu olarak duracaksa eski yöntem
+    var main = document.getElementById('pano'), kap = document.getElementById('kartlar');
+    if (!main || !kap) return;
+    main.style.zoom = '';
+    var cs = getComputedStyle(main);
+    var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (W <= 0 || H <= 0) return;
+    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.height = 'auto';
+    // s ölçeğinde: kutunun ölçeksiz genişliği W/s olur; doğal yüksekliği ölçülür
+    function boyu(s) { kap.style.width = (W / s) + 'px'; return kap.offsetHeight; }
+    function yanaTasiyor() {
+      var kartlar = kap.querySelectorAll('.kart');
+      for (var i = 0; i < kartlar.length; i++) if (kartlar[i].scrollWidth > kartlar[i].clientWidth + 1) return true;
+      var sollar = kap.querySelectorAll('.satir .sol');   // iş adı rozetin altına giriyor mu
+      for (var j = 0; j < sollar.length; j++) if (sollar[j].scrollWidth > sollar[j].clientWidth + 1) return true;
+      return false;
+    }
+    // Yükseklik genişliğe pek bağlı değil (yazılar vw ile); birkaç adımda doğru ölçeğe oturur
+    var s = PANO_EN_BUYUK;
+    for (var i = 0; i < 4; i++) {
+      var yeni = Math.min(PANO_EN_BUYUK, H / boyu(s));
+      if (Math.abs(yeni - s) < 0.005) { s = yeni; break; }
+      s = yeni;
+    }
+    s = Math.floor(s * 100) / 100;
+    // Son kontrol: alta ya da yana taşıyorsa biraz daha küçült (küçük bir pay bırakılır)
+    while (s > 0.4 && (boyu(s) * s > H - 2 || yanaTasiyor())) s = Math.round((s - 0.02) * 100) / 100;
+    kap.style.width = (W / s) + 'px';
+    kap.style.height = (H / s) + 'px';   // ölçeklenince panonun tamamını kaplar
+    kap.style.transformOrigin = '0 0';
+    kap.style.transform = 'scale(' + s + ')';
+    OLCEK = s;
+  }
+  var OLCEK = 1;
+
+  function olcekleZoom() {
     var main = document.getElementById('pano');
     // Yer varsa yazılar büyür: en büyük boyuttan başlanır, sığana kadar küçültülür
     var z = PANO_EN_BUYUK;
@@ -898,7 +961,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '59';
+  var SURUM = '60';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
