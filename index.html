@@ -123,6 +123,10 @@
   /* Tamamlandı */
   .tamamlandi { background: #0f2a1c; color: #7ee2a8; box-shadow: inset 0 0 0 0.12vw #3ccf7e; }
   .satir.bitti .asama { color: #7f8ba0; }
+  /* Sorumlu rozetleri her işin başında: hangi iş kimin belli olsun */
+  .is-kisi { display: inline-flex; gap: 0.2vw; min-width: 2.2vw; margin-right: 0.5vw; vertical-align: 0.1vw; }
+  .is-kisi .kisi { font-size: 0.9vw; padding: 0.08vw 0.35vw; line-height: 1.25; }
+  .satir.bitti .is-kisi { opacity: 0.55; }
   .kart.biten { opacity: 0.6; border-left-color: #2f8f5b; background: #121c2a; }
   .aciklama { font-size: 0.9vw; }
   .aciklama span { margin-left: 0.6vw; }
@@ -472,7 +476,7 @@
       if (r.sinif === 'tamamlandi' && BITEN[k]) { g.yIndeks[y].gizli = true; return; }
       // %100 girilmiş ama ofis henüz onaylamamış
       if (typeof s.yuzde === 'number' && s.yuzde >= 100 && String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam') r = { sinif: 'devam', yazi: 'Onay bekliyor' };
-      g.yIndeks[y].isler.push({ asama: s.asama, kisi: SAHADA[k] || 0, r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
+      g.yIndeks[y].isler.push({ asama: s.asama, sorumlu: onceki.sorumlu.split(/[,\s]+/).filter(Boolean), kisi: SAHADA[k] || 0, r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
 
     // Bütün işleri gizlenen yapı ve proje de kalkar
@@ -516,8 +520,7 @@
         siteUyari = '<span class="sitede-yok">🌐 sitede yok</span>';
       }
       bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
-        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div><div class="kisiler">' +
-        g.kisiler.map(kisiRozeti).join('') + '</div></div>' +
+        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div></div>' +   // sorumlu rozetleri artık her işin başında
         g.yapilar.map(function (y) {
           var tr = y.tr ? '<span class="teslim ' + y.tr.sinif + '">' + kacis(y.tr.yazi) + '</span>' : '';
           return '<div class="yapi-blok' + (y.tr && y.tr.sinif ? ' teslim-' + y.tr.sinif : '') + '">' +
@@ -526,7 +529,7 @@
               // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
               var cubuk = i.yuzde === null ? '' :
                 '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
-              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol"><span class="asama">' + kacis(i.asama) + '</span>' + (i.r.sinif === 'tamamlandi' ? '' : sahadaCiz(i.kisi)) + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol">' + (i.sorumlu.length ? '<span class="is-kisi">' + i.sorumlu.map(kisiRozeti).join('') + '</span>' : '') + '<span class="asama">' + kacis(i.asama) + '</span>' + (i.r.sinif === 'tamamlandi' ? '' : sahadaCiz(i.kisi)) + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
             }).join('') + '</div>';
         }).join('') + '</div>');
     });
@@ -1022,7 +1025,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '63';
+  var SURUM = '64';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
