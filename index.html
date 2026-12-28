@@ -394,6 +394,7 @@
   try { SITE_REF = JSON.parse(localStorage.getItem('panoSiteRef') || 'null'); } catch (e) {}
   try { SITE_PROJELER = JSON.parse(localStorage.getItem('panoSite') || 'null'); } catch (e) {}
   var SITE_ESLER = { tospi: 'tosbi' };   // panodaki kısa ad → sitedeki ad (yazılışı farklı olanlar)
+  var PANO_YERLER = { ftlotus: 'Menemen, İzmir' };   // sitede olmayan projeler için konum (panodaki ad → yer)
   function adNorm(t) {
     return String(t || '').replace(/\([^)]*\)/g, '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
       .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
@@ -509,7 +510,12 @@
       var bekleyen = g.oncelik === ONCELIK.beklemede;
       var biten = g.oncelik === ONCELIK.tamamlandi;   // tüm işleri tamamlanmış proje
       var sp = sitedeBul(g.musteri), siteUyari = '', konum = '';
-      if (!biten) HARITA_PROJELER.push({ ad: g.musteri.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), durum: bekleyen ? 'bekleyen' : 'aktif', yer: sp ? sp.location : '' });
+      var panoYer = PANO_YERLER[adNorm(g.musteri)] || '';
+      if (!biten) HARITA_PROJELER.push({ ad: g.musteri.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), durum: bekleyen ? 'bekleyen' : 'aktif', yer: sp ? sp.location : panoYer });
+      if (!sp && panoYer) {
+        var py = panoYer.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'İzmir'; }).pop() || '';
+        if (py) konum = '<span class="yer">📍 ' + kacis(py) + '</span>';
+      }
       if (sp) {
         // Yalnızca ilçe: "AOSB, Çiğli, İzmir" → "Çiğli"; proje adının yanında, biraz küçük
         var yer = String(sp.location || '').split(',').map(function (x) { return x.trim(); })
@@ -1025,7 +1031,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '64';
+  var SURUM = '65';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
