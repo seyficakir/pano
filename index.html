@@ -279,6 +279,11 @@
   .rozetler { display: inline-flex; gap: 0.35vw; flex: none; white-space: nowrap; }
   /* İş ve proje adları tek satırda kalır; sığmazsa pano küçülür (dar/dik ekranda rozetler yazının üstüne binmesin) */
   .asama, .musteri { white-space: nowrap; }
+  /* Pano genişliğe takılıp yazılar daha fazla büyüyemezse kalan yükseklik satır aralıklarına dağıtılır (altta boşluk kalmasın) */
+  .satir, .satir.yuzdeli { padding-top: calc(0.2vw + var(--ek, 0px)); padding-bottom: calc(0.2vw + var(--ek, 0px)); }
+  /* Son kartların altı ile logo şeridi arasında gereksiz boşluk kalmasın */
+  main { padding-bottom: 0.3vw; }
+  .bolum.son .kolon > .kart:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -827,7 +832,7 @@
     var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     if (W <= 0 || H <= 0) return;
-    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.height = 'auto';
+    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.height = 'auto'; kap.style.setProperty('--ek', '0px');
     // s ölçeğinde: kutunun ölçeksiz genişliği W/s olur; doğal yüksekliği ölçülür
     function boyu(s) { kap.style.width = (W / s) + 'px'; return kap.offsetHeight; }
     function yanaTasiyor() {
@@ -847,6 +852,17 @@
     s = Math.floor(s * 100) / 100;
     // Son kontrol: alta ya da yana taşıyorsa biraz daha küçült (küçük bir pay bırakılır)
     while (s > 0.4 && (boyu(s) * s > H - 2 || yanaTasiyor())) s = Math.round((s - 0.02) * 100) / 100;
+    // Yazılar genişlik yüzünden daha fazla büyüyemediyse altta boşluk kalır: satır aralıkları açılarak doldurulur
+    var hedef = H / s - 3;
+    if (boyu(s) < hedef - 6) {
+      var alt = 0, ust = window.innerWidth * 0.015;   // satır başına en çok ~1,5vw ek boşluk
+      for (var k = 0; k < 12; k++) {
+        var orta = (alt + ust) / 2;
+        kap.style.setProperty('--ek', orta + 'px');
+        if (kap.offsetHeight <= hedef) alt = orta; else ust = orta;
+      }
+      kap.style.setProperty('--ek', alt + 'px');
+    }
     kap.style.width = (W / s) + 'px';
     kap.style.height = (H / s) + 'px';   // ölçeklenince panonun tamamını kaplar
     kap.style.transformOrigin = '0 0';
