@@ -424,7 +424,8 @@
 
   // --- Sahada çalışan kişi sayısı (rapor.enartyapi.com günlük raporları) ---
   var SAHA_ADRESI = 'https://script.google.com/macros/s/AKfycbzPKAZhVh1_JQ3qrbqvzmDLuRm466GXFFh8IDo4Li5-UPWmHaZzdgWYRDhadbyEhI_m9g/exec';
-  var SAHADA = {};
+  var SAHADA = {}, BITEN = {};     // BITEN: tamamlanalı bir gün geçmiş işler, panoda gösterilmez
+  try { BITEN = JSON.parse(localStorage.getItem('panoBiten')) || {}; } catch (e) {}
   function isAnahtari(m, y, a) { return [m, y, String(a || '').replace(/\s*\(yeni iş\)\s*$/i, '')].map(adNorm).join('|'); }
   function sahadaCiz(n) {
     if (!n) return '';
@@ -432,17 +433,19 @@
     return '<span class="sahada" title="Sahada ' + n + ' kişi">' + new Array(Math.min(n, 8) + 1).join(kisi) + (n > 8 ? '<b>+' + (n - 8) + '</b>' : '') + '</span>';
   }
   function sahayiAl() {
-    if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || []); return; }
+    if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || [], window.ORNEK_BITEN); return; }
     fetch(SAHA_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
-      .then(function (v) { if (v && v.kisi) sahaYaz(v.kisi); })
+      .then(function (v) { if (v && v.kisi) sahaYaz(v.kisi, v.biten); })
       .catch(function () { /* gelmezse son bilinen sayılar kalır, pano etkilenmez */ });
   }
-  function sahaYaz(l) {
-    var yeni = {};
+  function sahaYaz(l, b) {
+    var yeni = {}, biten = b ? {} : BITEN;
+    (b || []).forEach(function (x) { biten[isAnahtari(x.m, x.y, x.a)] = 1; });
     l.forEach(function (x) { yeni[isAnahtari(x.m, x.y, x.a)] = Math.max(0, Math.min(99, Math.round(Number(x.k)) || 0)); });
-    if (JSON.stringify(yeni) === JSON.stringify(SAHADA)) return;
-    SAHADA = yeni;
+    if (JSON.stringify([yeni, biten]) === JSON.stringify([SAHADA, BITEN])) return;
+    SAHADA = yeni; BITEN = biten;
+    try { localStorage.setItem('panoBiten', JSON.stringify(BITEN)); } catch (e) {}
     if (SON_SATIRLAR) ciz(SON_SATIRLAR);
   }
 
@@ -464,7 +467,19 @@
       if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [], teslim: '' }; g.yapilar.push(g.yIndeks[y]); }
       if (s.teslim) g.yIndeks[y].teslim = s.teslim;   // tablodaki "Teslim" sütunu (H)
       if (teslimMi(s.asama)) { if (s.tarih) g.yIndeks[y].teslim = s.tarih; return; }
-      if (s.asama) g.yIndeks[y].isler.push({ asama: s.asama, kisi: SAHADA[isAnahtari(m, y, s.asama)] || 0, r: rozet(s.durum, s.tarih), yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
+      if (!s.asama) return;
+      var k = isAnahtari(m, y, s.asama), r = rozet(s.durum, s.tarih);
+      if (r.sinif === 'tamamlandi' && BITEN[k]) { g.yIndeks[y].gizli = true; return; }
+      // %100 girilmiş ama ofis henüz onaylamamış
+      if (typeof s.yuzde === 'number' && s.yuzde >= 100 && String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam') r = { sinif: 'devam', yazi: 'Onay bekliyor' };
+      g.yIndeks[y].isler.push({ asama: s.asama, kisi: SAHADA[k] || 0, r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
+    });
+
+    // Bütün işleri gizlenen yapı ve proje de kalkar
+    gruplar = gruplar.filter(function (g) {
+      var vardi = g.yapilar.length;
+      g.yapilar = g.yapilar.filter(function (y) { return y.isler.length || !y.gizli; });
+      return g.yapilar.length || !vardi;
     });
 
     // Sıralama: en aktif projeler başa, beklemede olanlar sona
@@ -1007,7 +1022,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '62';
+  var SURUM = '63';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
