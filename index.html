@@ -275,6 +275,8 @@
   .yapi-blok.teslim-yakin { border-left-color: #f2c230; }
   .yapi-blok.teslim-gecti { border-left-color: #e5484d; }
   .renkler i.teslim-i { background: transparent !important; border: 0.12vw solid #8796b0; }
+  /* Tarihli işte iki rozet yan yana: tarih + durum */
+  .rozetler { display: inline-flex; gap: 0.35vw; flex: none; white-space: nowrap; }
   /* İş ve proje adları tek satırda kalır; sığmazsa pano küçülür (dar/dik ekranda rozetler yazının üstüne binmesin) */
   .asama, .musteri { white-space: nowrap; }
   /* Pano genişliğe takılıp yazılar daha fazla büyüyemezse kalan yükseklik satır aralıklarına dağıtılır (altta boşluk kalmasın) */
@@ -336,11 +338,17 @@
       var p = tarih.split('-');
       var t = new Date(+p[0], +p[1] - 1, +p[2]);
       var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
-      var yazi = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + ' ' + GUNLER[t.getDay()];
-      if (t < bugun) return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
-      if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün' };
-      return { sinif: 'tarih', yazi: yazi };
+      var gunAy = iki(t.getDate()) + '.' + iki(t.getMonth() + 1);
+      // Tarihli işte durum da görünsün (Devam mı, Sırada mı): tarih rozetinin yanında ikinci rozet
+      var ek = durum ? durumRozeti(durum) : null;
+      // Geçmiş tarihte gün adı yazılmaz: iki rozet yan yana sığsın
+      if (t < bugun) return { sinif: 'gecikti', yazi: gunAy + ' · geçti', ek: ek };
+      if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün', ek: ek };
+      return { sinif: 'tarih', yazi: gunAy + ' ' + GUNLER[t.getDay()], ek: ek };
     }
+    return durumRozeti(durum);
+  }
+  function durumRozeti(durum) {
     var d = (durum || '').toLocaleLowerCase('tr');
     if (d === 'devam') return { sinif: 'devam', yazi: 'Devam' };
     if (d === 'sırada') return { sinif: 'sirada', yazi: 'Sırada' };
@@ -349,6 +357,13 @@
     if (d === 'sipariş verildi') return { sinif: 'siparis-verildi', yazi: 'Sipariş verildi' };
     if (d === 'sipariş verilmedi') return { sinif: 'siparis-verilmedi', yazi: 'Sipariş verilmedi' };
     return { sinif: 'beklemede', yazi: durum || '—' };
+  }
+
+  // Tarihli işte önce tarih, en sağda durum (durum rozetleri sütunda alt alta hizalı kalır)
+  function rozetHtml(r) {
+    var ana = '<span class="rozet ' + r.sinif + '">' + kacis(r.yazi) + '</span>';
+    if (!r.ek) return ana;
+    return '<span class="rozetler">' + ana + '<span class="rozet ' + r.ek.sinif + '">' + kacis(r.ek.yazi) + '</span></span>';
   }
 
   // Teslim tarihi: tabloda Aşama sütununa "Teslim", Tarih sütununa teslim günü yazılan satır.
@@ -483,7 +498,7 @@
               // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
               var cubuk = i.yuzde === null ? '' :
                 '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
-              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol"><span class="asama">' + kacis(i.asama) + '</span>' + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol"><span class="asama">' + kacis(i.asama) + '</span>' + cubuk + '</div>' + rozetHtml(i.r) + '</div>';
             }).join('') + '</div>';
         }).join('') + '</div>');
     });
@@ -977,7 +992,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '61';
+  var SURUM = '62';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
