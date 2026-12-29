@@ -292,6 +292,7 @@
     background: #3d3220; border: 0.1vw solid #b8893a; color: #ffd68a; font-weight: 800; font-size: 1.35vw; line-height: 1.2; white-space: nowrap; vertical-align: 0.1vw; }
   .sahada svg { width: 1vw; height: 1.1vw; flex: none; }
   .sahada b { font-weight: 800; }
+  .calisma-yok { display: inline-block; margin-left: 0.7vw; padding: 0.12vw 0.55vw; border-radius: 1vw; border: 0.08vw dashed #f28a95; color: #ffb3bb; font-size: 0.8em; font-weight: 700; line-height: 1.2; white-space: nowrap; vertical-align: 0.1vw; }
   .kart.kart-devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
@@ -436,22 +437,24 @@
   try { BITEN = JSON.parse(localStorage.getItem('panoBiten')) || {}; } catch (e) {}
   function isAnahtari(m, y, a) { return [m, y, String(a || '').replace(/\s*\(yeni iş\)\s*$/i, '')].map(adNorm).join('|'); }
   function sahadaCiz(n) {
+    if (n < 0) return '<span class="calisma-yok">Bugün çalışma yok</span>';
     if (!n) return '';
     // Uzaktan net okunsun: her zaman tek simge ve rakam
     var kisi = '<svg viewBox="0 0 20 22" fill="currentColor"><circle cx="10" cy="5" r="4.5"/><path d="M1 22c0-6 4-9.5 9-9.5s9 3.5 9 9.5z"/></svg>';
     return '<span class="sahada" title="Sahada ' + n + ' kişi">' + kisi + '<b>' + n + '</b></span>';
   }
   function sahayiAl() {
-    if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || [], window.ORNEK_BITEN); return; }
+    if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || [], window.ORNEK_BITEN, window.ORNEK_YOK); return; }
     fetch(SAHA_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
       .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
-      .then(function (v) { if (v && v.kisi) sahaYaz(v.kisi, v.biten); })
+      .then(function (v) { if (v && v.kisi) sahaYaz(v.kisi, v.biten, v.yok); })
       .catch(function () { /* gelmezse son bilinen sayılar kalır, pano etkilenmez */ });
   }
-  function sahaYaz(l, b) {
+  function sahaYaz(l, b, yok) {
     var yeni = {}, biten = b ? {} : BITEN;
     (b || []).forEach(function (x) { biten[isAnahtari(x.m, x.y, x.a)] = 1; });
     l.forEach(function (x) { yeni[isAnahtari(x.m, x.y, x.a)] = Math.max(0, Math.min(99, Math.round(Number(x.k)) || 0)); });
+    (yok || []).forEach(function (x) { yeni[isAnahtari(x.m, x.y, x.a)] = -1; });   // firma bugün çalışma olmadığını bildirdi
     if (JSON.stringify([yeni, biten]) === JSON.stringify([SAHADA, BITEN])) return;
     SAHADA = yeni; BITEN = biten;
     try { localStorage.setItem('panoBiten', JSON.stringify(BITEN)); } catch (e) {}
@@ -1111,7 +1114,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '69';
+  var SURUM = '70';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
