@@ -289,7 +289,7 @@
   /* Sahadaki kişi sayısı: günlük rapordan gelir, işin adının yanında o adette simge */
   .sahada { display: inline-flex; align-items: center; gap: 0.12vw; margin-left: 0.7vw; color: #ffd68a; white-space: nowrap; }
   .sahada svg { width: 0.85vw; height: 0.95vw; flex: none; }
-  .sahada b { font-size: 1vw; line-height: 1; margin-left: 0.25vw; }
+  .sahada b { font-size: 1.35em; line-height: 1; margin-left: 0.25vw; }
   .devam-yazi { font-size: 0.62em; font-weight: 600; color: #8fa0bd; margin-left: 0.7vw; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
@@ -435,8 +435,9 @@
   function isAnahtari(m, y, a) { return [m, y, String(a || '').replace(/\s*\(yeni iş\)\s*$/i, '')].map(adNorm).join('|'); }
   function sahadaCiz(n) {
     if (!n) return '';
+    // 4 kişiye kadar simgeler sayılabilir; daha kalabalıksa tek simge ve rakam uzaktan daha iyi okunur
     var kisi = '<svg viewBox="0 0 20 22" fill="currentColor"><circle cx="10" cy="5" r="4.5"/><path d="M1 22c0-6 4-9.5 9-9.5s9 3.5 9 9.5z"/></svg>';
-    return '<span class="sahada" title="Sahada ' + n + ' kişi">' + new Array(Math.min(n, 8) + 1).join(kisi) + (n > 8 ? '<b>+' + (n - 8) + '</b>' : '') + '</span>';
+    return '<span class="sahada" title="Sahada ' + n + ' kişi">' + (n > 4 ? kisi + '<b>' + n + '</b>' : new Array(n + 1).join(kisi)) + '</span>';
   }
   function sahayiAl() {
     if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || [], window.ORNEK_BITEN); return; }
@@ -1105,7 +1106,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '67';
+  var SURUM = '68';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
