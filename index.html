@@ -286,6 +286,7 @@
   /* Son kartların altı ile logo şeridi arasında gereksiz boşluk kalmasın */
   main { padding-bottom: 0.3vw; }
   .bolum.son .kolon > .kart:last-child { margin-bottom: 0; }
+  .kart.devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
   /* Sahadaki kişi sayısı: günlük rapordan gelir, işin adının yanında o adette simge */
   .sahada { display: inline-flex; align-items: center; gap: 0.12vw; margin-left: 0.7vw; color: #ffd68a; white-space: nowrap; }
   .sahada svg { width: 0.85vw; height: 0.95vw; flex: none; }
@@ -576,12 +577,77 @@
       var ceza = son && TV_PANODA ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
       // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
       var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
-      b.kartlar.forEach(function (h) {
-        var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
-        var t = document.createElement('div'); t.innerHTML = h;
-        en.appendChild(t.firstChild);
-      });
+      var kartlar = b.kartlar.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
+      if (kartlar.length > 10) {   // çok kart varsa eski yöntem: sırayla en kısa sütuna
+        kartlar.forEach(function (el) {
+          var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
+          en.appendChild(el);
+        });
+        return;
+      }
+      dengeliYerlestir(kartlar, kolonlar, ceza);
     });
+  }
+
+  // Sütunlar dengelenir: en uzun sütun olabildiğince kısa olsun ki yazılar büyüyebilsin.
+  // Kartların sırası sütun içinde korunur. Tek başına çok uzun bir proje kartı (ör. Tariş)
+  // yapı başlıklarından ikiye bölünebilir; ikinci parça başlıkta "devam" ile gösterilir.
+  function dengeliYerlestir(kartlar, kolonlar, ceza) {
+    var olcu = kolonlar[0];
+    var bosluk = 0;
+    function yuks(el) {
+      olcu.appendChild(el);
+      if (!bosluk) bosluk = parseFloat(getComputedStyle(el).marginBottom) || 0;
+      var h = el.offsetHeight + bosluk; olcu.removeChild(el); return h;
+    }
+    var parcalar = kartlar.map(function (el, i) { return { el: el, kart: i, h: yuks(el) }; });
+    var toplam = ceza + parcalar.reduce(function (t, p) { return t + p.h; }, 0);
+
+    // En uzun kartı yapı sınırından ikiye bölme seçeneği
+    var bolunmus = null, enUzun = parcalar.reduce(function (a, p) { return p.h > a.h ? p : a; }, parcalar[0]);
+    if (enUzun && enUzun.h > toplam / 3) {
+      var bas = enUzun.el.querySelector('.bas'), bloklar = enUzun.el.querySelectorAll('.yapi-blok');
+      if (bas && bloklar.length > 1) {
+        var enIyi = null;
+        for (var k = 1; k < bloklar.length; k++) {
+          var a = enUzun.el.cloneNode(false), c = enUzun.el.cloneNode(false);
+          a.appendChild(bas.cloneNode(true)); c.appendChild(bas.cloneNode(true)); c.classList.add('devam');
+          for (var j = 0; j < bloklar.length; j++) (j < k ? a : c).appendChild(bloklar[j].cloneNode(true));
+          var ha = yuks(a), hc = yuks(c);
+          if (!enIyi || Math.max(ha, hc) < enIyi.m) enIyi = { m: Math.max(ha, hc), a: a, c: c, ha: ha, hc: hc };
+        }
+        bolunmus = [];
+        parcalar.forEach(function (p) {
+          if (p !== enUzun) bolunmus.push(p);
+          else { bolunmus.push({ el: enIyi.a, kart: p.kart, h: enIyi.ha }); bolunmus.push({ el: enIyi.c, kart: p.kart, h: enIyi.hc, ikinci: true }); }
+        });
+      }
+    }
+
+    // Sıra korunarak her kart bir sütuna: bütün olasılıklar denenir (en çok 3^11)
+    function enIyiDagilim(liste) {
+      var n = liste.length, sec = new Array(n), en = null;
+      (function dene(i, h0, h1, h2) {
+        var m = Math.max(h0, h1, h2);
+        if (en && m > en.m + 0.5) return;
+        if (i === n) {
+          var kare = h0 * h0 + h1 * h1 + h2 * h2;
+          if (!en || m < en.m - 0.5 || (Math.abs(m - en.m) <= 0.5 && kare < en.kare - 0.5)) en = { m: m, kare: kare, sec: sec.slice() };
+          return;
+        }
+        var p = liste[i];
+        for (var c = 0; c < 3; c++) {
+          if (p.ikinci && c <= sec[i - 1]) continue;   // devam parçası, ilk parçanın sağındaki bir sütuna
+          sec[i] = c;
+          dene(i + 1, h0 + (c === 0 ? p.h : 0), h1 + (c === 1 ? p.h : 0), h2 + (c === 2 ? p.h : 0));
+        }
+      })(0, 0, 0, ceza);
+      return en;
+    }
+    var tek = enIyiDagilim(parcalar), iki = bolunmus ? enIyiDagilim(bolunmus) : null;
+    // Bölmek ancak belirgin kazanç sağlıyorsa (%8'den fazla)
+    var secilen = (iki && iki.m < tek.m * 0.92) ? { liste: bolunmus, d: iki } : { liste: parcalar, d: tek };
+    secilen.liste.forEach(function (p, i) { kolonlar[secilen.d.sec[i]].appendChild(p.el); });
   }
 
   // TV kutusu DOM'da hiç taşınmaz (taşınırsa yayın yeniden yüklenir); sağ alttaki boş alana yerleştirilir.
@@ -1031,7 +1097,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '65';
+  var SURUM = '66';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
