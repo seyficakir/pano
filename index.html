@@ -484,7 +484,7 @@
       if (r.sinif === 'tamamlandi' && BITEN[k]) { g.yIndeks[y].gizli = true; return; }
       // %100 girilmiş ama ofis henüz onaylamamış
       if (typeof s.yuzde === 'number' && s.yuzde >= 100 && String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam') r = { sinif: 'devam', yazi: 'Onay bekliyor' };
-      g.yIndeks[y].isler.push({ asama: s.asama, sorumlu: onceki.sorumlu.split(/[,\s]+/).filter(Boolean), kisi: SAHADA[k] || 0, r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
+      g.yIndeks[y].isler.push({ asama: s.asama, sorumlu: onceki.sorumlu.split(/[,\s]+/).filter(Boolean), kisi: SAHADA[k] || 0, suruyor: String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam', r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
     });
 
     // Bütün işleri gizlenen yapı ve proje de kalkar
@@ -542,7 +542,7 @@
               // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
               var cubuk = i.yuzde === null ? '' :
                 '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
-              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol">' + (i.sorumlu.length ? '<span class="is-kisi">' + i.sorumlu.map(kisiRozeti).join('') + '</span>' : '') + '<span class="asama">' + kacis(i.asama) + '</span>' + (i.r.sinif === 'tamamlandi' ? '' : sahadaCiz(i.kisi)) + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol">' + (i.sorumlu.length ? '<span class="is-kisi">' + i.sorumlu.map(kisiRozeti).join('') + '</span>' : '') + '<span class="asama">' + kacis(i.asama) + '</span>' + (i.suruyor ? sahadaCiz(i.kisi) : '') + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
             }).join('') + '</div>';
         }).join('') + '</div>');
     });
@@ -1114,7 +1114,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '70';
+  var SURUM = '71';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
