@@ -286,7 +286,7 @@
   /* Son kartların altı ile logo şeridi arasında gereksiz boşluk kalmasın */
   main { padding-bottom: 0.3vw; }
   .bolum.son .kolon > .kart:last-child { margin-bottom: 0; }
-  .kart.devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
+  .kart.kart-devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
   /* Sahadaki kişi sayısı: günlük rapordan gelir, işin adının yanında o adette simge */
   .sahada { display: inline-flex; align-items: center; gap: 0.12vw; margin-left: 0.7vw; color: #ffd68a; white-space: nowrap; }
   .sahada svg { width: 0.85vw; height: 0.95vw; flex: none; }
@@ -611,7 +611,7 @@
         var enIyi = null;
         for (var k = 1; k < bloklar.length; k++) {
           var a = enUzun.el.cloneNode(false), c = enUzun.el.cloneNode(false);
-          a.appendChild(bas.cloneNode(true)); c.appendChild(bas.cloneNode(true)); c.classList.add('devam');
+          a.appendChild(bas.cloneNode(true)); c.appendChild(bas.cloneNode(true)); c.classList.add('kart-devam');
           for (var j = 0; j < bloklar.length; j++) (j < k ? a : c).appendChild(bloklar[j].cloneNode(true));
           var ha = yuks(a), hc = yuks(c);
           if (!enIyi || Math.max(ha, hc) < enIyi.m) enIyi = { m: Math.max(ha, hc), a: a, c: c, ha: ha, hc: hc };
