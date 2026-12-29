@@ -562,6 +562,7 @@
   }
   // Çok uzun bir kart (ör. çok yapılı Tariş) tek sütunu uzatıp bütün panoyu küçültmesin diye
   // yapı başlıklarından bölünür; devamı "PROJE devam" başlığıyla başka sütuna gider.
+  var BOLME_NO = 0;
   function kartlariBol(htmller, olcuKolonu) {
     var els = htmller.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
     var boylar = els.map(function (e) { olcuKolonu.appendChild(e); var h = e.offsetHeight; olcuKolonu.removeChild(e); return h; });
@@ -581,6 +582,21 @@
         gruplar[gruplar.length - 1].push(k); dolu += bb[j];
       });
       if (gruplar.length < 2) { sonuc.push(e); return; }
+      // Parçalar yan yana duracağı için boyları birbirine yakın olsun: en dengeli kesim yeri seçilir
+      var n = Math.min(gruplar.length, 3), enIyi = null;
+      (function ara(bas, kalan, kesimler) {
+        if (kalan === 1) {
+          var parcalarBoy = [], onceki = 0, tum = kesimler.concat([bloklar.length]);
+          tum.forEach(function (son) { parcalarBoy.push(ek + bb.slice(onceki, son).reduce(function (a, b) { return a + b; }, 0)); onceki = son; });
+          var enUzun = Math.max.apply(null, parcalarBoy);
+          if (!enIyi || enUzun < enIyi.boy) enIyi = { boy: enUzun, kesimler: tum };
+          return;
+        }
+        for (var c = bas + 1; c <= bloklar.length - (kalan - 1); c++) ara(c, kalan - 1, kesimler.concat([c]));
+      })(0, n, []);
+      gruplar = []; var o = 0;
+      enIyi.kesimler.forEach(function (son) { gruplar.push(bloklar.slice(o, son)); o = son; });
+      var grupNo = ++BOLME_NO;
       var ad = (e.querySelector('.musteri') || {}).firstChild;
       ad = ad && ad.nodeType === 3 ? ad.textContent : '';
       gruplar.forEach(function (g, gi) {
@@ -593,6 +609,7 @@
           parca.appendChild(bas);
           g.forEach(function (k) { parca.appendChild(k); });
         }
+        parca.setAttribute('data-bolum', grupNo);
         sonuc.push(parca);
       });
     });
@@ -617,7 +634,24 @@
       // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
       var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
       var parcalar = kartlariBol(b.kartlar, kolonlar[0]);
+      // Bölünmüş kart önce yerleşir: parçaları yan yana, soldan sağa (ör. TARİŞ sol üstte, devamı ortada üstte)
+      var gruplar = {}, sira = [];
       parcalar.forEach(function (e) {
+        var g = e.getAttribute('data-bolum');
+        if (!g) return;
+        if (!gruplar[g]) { gruplar[g] = []; sira.push(g); }
+        gruplar[g].push(e);
+      });
+      sira.forEach(function (g) {
+        var p = gruplar[g], enIyiBas = 0, enIyiBoy = Infinity;
+        for (var bas = 0; bas + p.length <= 3; bas++) {
+          var m = 0; for (var j = 0; j < p.length; j++) m = Math.max(m, boy(kolonlar[bas + j]));
+          if (m < enIyiBoy) { enIyiBoy = m; enIyiBas = bas; }
+        }
+        p.forEach(function (e, j) { kolonlar[enIyiBas + j].appendChild(e); });
+      });
+      parcalar.forEach(function (e) {
+        if (e.getAttribute('data-bolum')) return;
         var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
         en.appendChild(e);
       });
@@ -1071,7 +1105,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '66';
+  var SURUM = '67';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
