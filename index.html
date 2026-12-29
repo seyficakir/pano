@@ -290,6 +290,7 @@
   .sahada { display: inline-flex; align-items: center; gap: 0.12vw; margin-left: 0.7vw; color: #ffd68a; white-space: nowrap; }
   .sahada svg { width: 0.85vw; height: 0.95vw; flex: none; }
   .sahada b { font-size: 1vw; line-height: 1; margin-left: 0.25vw; }
+  .devam-yazi { font-size: 0.62em; font-weight: 600; color: #8fa0bd; margin-left: 0.7vw; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -559,6 +560,45 @@
     tvSifirla(); tv.style.width = gen + 'px';
     return tv.offsetHeight;
   }
+  // Çok uzun bir kart (ör. çok yapılı Tariş) tek sütunu uzatıp bütün panoyu küçültmesin diye
+  // yapı başlıklarından bölünür; devamı "PROJE devam" başlığıyla başka sütuna gider.
+  function kartlariBol(htmller, olcuKolonu) {
+    var els = htmller.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
+    var boylar = els.map(function (e) { olcuKolonu.appendChild(e); var h = e.offsetHeight; olcuKolonu.removeChild(e); return h; });
+    var toplam = boylar.reduce(function (a, b) { return a + b; }, 0);
+    var hedef = toplam / 3;   // sütun başına düşen ortalama yükseklik
+    var sonuc = [];
+    els.forEach(function (e, i) {
+      var bloklar = Array.prototype.filter.call(e.children, function (c) { return c.classList.contains('yapi-blok'); });
+      if (els.length < 3 || boylar[i] <= hedef * 1.1 || bloklar.length < 2) { sonuc.push(e); return; }   // az kartlı bölümde bölmeye gerek yok
+      olcuKolonu.appendChild(e);
+      var bb = bloklar.map(function (k) { return k.offsetHeight + (parseFloat(getComputedStyle(k).marginTop) || 0); });
+      olcuKolonu.removeChild(e);
+      var ek = boylar[i] - bb.reduce(function (a, b) { return a + b; }, 0);   // başlık ve kenar payları
+      var gruplar = [[]], dolu = ek;
+      bloklar.forEach(function (k, j) {
+        if (gruplar[gruplar.length - 1].length && dolu + bb[j] > hedef) { gruplar.push([]); dolu = ek; }
+        gruplar[gruplar.length - 1].push(k); dolu += bb[j];
+      });
+      if (gruplar.length < 2) { sonuc.push(e); return; }
+      var ad = (e.querySelector('.musteri') || {}).firstChild;
+      ad = ad && ad.nodeType === 3 ? ad.textContent : '';
+      gruplar.forEach(function (g, gi) {
+        var parca;
+        if (gi === 0) { parca = e; bloklar.forEach(function (k) { if (g.indexOf(k) < 0) e.removeChild(k); }); }
+        else {
+          parca = e.cloneNode(false); parca.classList.add('kart-devam');
+          var bas = document.createElement('div'); bas.className = 'bas';
+          bas.innerHTML = '<div class="musteri">' + kacis(ad) + '<span class="devam-yazi">devam</span></div>';
+          parca.appendChild(bas);
+          g.forEach(function (k) { parca.appendChild(k); });
+        }
+        sonuc.push(parca);
+      });
+    });
+    return sonuc;
+  }
+
   function yerlestir() {
     var kap = document.getElementById('kartlar');
     kap.innerHTML = '';
@@ -576,10 +616,10 @@
       var ceza = son && TV_PANODA ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
       // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
       var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
-      b.kartlar.forEach(function (h) {
+      var parcalar = kartlariBol(b.kartlar, kolonlar[0]);
+      parcalar.forEach(function (e) {
         var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
-        var t = document.createElement('div'); t.innerHTML = h;
-        en.appendChild(t.firstChild);
+        en.appendChild(e);
       });
     });
   }
@@ -1031,7 +1071,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '65';
+  var SURUM = '66';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
