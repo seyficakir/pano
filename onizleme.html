@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1724">
+<title>ENART Proje Panosu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0f1724; color: #e8edf5;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 1.49vw; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 1.4vw 2vw 1vw; border-bottom: 0.15vw solid #24324a;
+  }
+  h1 { font-size: 2.86vw; letter-spacing: 0.08em; font-weight: 700; }
+  .marka { display: flex; align-items: center; gap: 1.4vw; }
+  .marka img { height: 3.6vw; width: auto; }
+  h1 { color: #f0a03c; }
+  header { align-items: center; }
+  .kur { display: flex; gap: 2vw; align-items: center; }
+  .kur .doviz { text-align: center; }
+  .kur .doviz b { display: block; font-size: 2.21vw; font-weight: 600; line-height: 1.1; }
+  .kur .doviz small { font-size: 1.10vw; color: #9aa7bb; letter-spacing: 0.08em; }
+  .piyasa { display: flex; align-items: center; gap: 2vw; }
+  .sembol { display: inline-flex; align-items: center; justify-content: center; width: 2vw; height: 2vw; margin-right: 0.45vw;
+            border-radius: 50%; background: #2a3a57; color: #9fc2ff; font-size: 1.30vw; font-weight: 700; vertical-align: 0.15vw; }
+  .kulce { width: 2.4vw; height: 1.5vw; margin-right: 0.5vw; vertical-align: 0; }
+  .altin { border-left: 0.1vw solid #2c3b55; padding-left: 2vw; text-align: center; }
+  .altin b { display: block; font-size: 2.21vw; font-weight: 600; line-height: 1.1; color: #f5c451; }
+  .altin small { display: block; font-size: 1.10vw; color: #9aa7bb; letter-spacing: 0.08em; }
+  .kur .kaynak { font-size: 1.04vw; color: #6f7d93; line-height: 1.3; }
+  .saat { text-align: right; }
+  .saat b { font-size: 3.12vw; font-weight: 600; display: block; line-height: 1; }
+  .saat small { font-size: 1.37vw; color: #9aa7bb; }
+  main {
+    column-count: 3; column-gap: 1.4vw;
+    padding: 1.2vw 2vw; height: calc(100% - 9vw);
+  }
+  .kart {
+    break-inside: avoid; background: #172236; border-radius: 0.6vw;
+    padding: 0.9vw 1.1vw; margin-bottom: 1.2vw; border-left: 0.35vw solid #3b5b8f;
+  }
+  .kart.gec { border-left-color: #e5484d; }
+  .bas { display: flex; justify-content: space-between; align-items: center; gap: 0.6vw; margin-bottom: 0.5vw; }
+  .musteri { font-size: 2.02vw; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .kisiler { display: flex; gap: 0.3vw; flex-wrap: wrap; justify-content: flex-end; }
+  .kisi { background: #2a3a57; color: #c9d6ea; font-size: 1.10vw; font-weight: 700; padding: 0.15vw 0.45vw; border-radius: 0.3vw; }
+  .yapi-blok { margin-top: 0.6vw; border-left: 0.25vw solid #4a6a9c; background: #1b2840; border-radius: 0 0.35vw 0.35vw 0; padding: 0.1vw 0 0.2vw; }
+  .yapi { color: #f0c27a; font-weight: 700; font-size: 1.23vw; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.35vw 0.8vw 0.25vw; }
+  .yapi-blok .satir { padding-left: 1.4vw; padding-right: 0.6vw; }
+  .yapi-blok .satir:first-of-type, .yapi + .satir { border-top: none; }
+  .satir { display: flex; justify-content: space-between; align-items: center; padding: 0.28vw 0; border-top: 0.07vw solid #22304a; }
+  .satir:first-of-type { border-top: none; }
+  .asama { font-size: 1.49vw; }
+  .rozet { font-size: 1.23vw; font-weight: 700; padding: 0.2vw 0.6vw; border-radius: 1vw; white-space: nowrap; }
+  /* Durum renkleri: her durum ayrı bir renk ailesinde */
+  .devam { background: #1f8a4c; color: #eafff2; }
+  .sirada { background: #2563c4; color: #eaf2ff; }
+  .siparis-verildi { background: #7c4dcc; color: #f3edff; }
+  .siparis-verilmedi { background: #d4621f; color: #fff4ec; }
+  .beklemede { background: #3a4456; color: #c5ccd8; }
+  .hazir { background: #14532d; color: #ffffff; box-shadow: inset 0 0 0 0.1vw #2f8f55; }
+  .tarih { background: #0e8a96; color: #e8feff; }
+  .bugun { background: #f2c230; color: #1a1a1a; }
+  .gecikti { background: #d03a2f; color: #ffffff; }
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6vw 2vw;
+    display: flex; justify-content: space-between; color: #6f7d93; font-size: 1.17vw;
+    background: #0f1724;
+  }
+  .aciklama span { margin-left: 1vw; }
+  .aciklama i { display: inline-block; width: 0.8vw; height: 0.8vw; border-radius: 50%; margin-right: 0.3vw; vertical-align: middle; }
+  #hata { color: #e5484d; }
+
+  /* --- Başlık satırı: TV'de satır kaymasın --- */
+  header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 1.6vw; padding: 1.1vw 2vw 0.9vw; }
+  .marka img { height: 3vw; max-width: 22vw; object-fit: contain; }
+  .piyasa { justify-content: center; gap: 1.6vw; min-width: 0; }
+  .kur { gap: 1.6vw; }
+  .kur .doviz b, .altin b { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 1.85vw; }
+  .kur .doviz small, .altin small { display: block; white-space: nowrap; font-size: 1vw; }
+  .kur .kaynak { white-space: nowrap; font-size: 0.9vw; }
+  .altin { padding-left: 1.6vw; }
+  .sembol { flex: none; width: 1.7vw; height: 1.7vw; font-size: 1vw; margin-right: 0.4vw; }
+  .kulce { flex: none; width: 2vw; height: 1.3vw; margin-right: 0.45vw; }
+  .saat { white-space: nowrap; }
+  .saat b { font-size: 2.9vw; }
+  .saat small { display: block; font-size: 1.15vw; }
+  footer { align-items: center; white-space: nowrap; }
+  footer .sag { display: flex; align-items: center; gap: 1vw; }
+  .radyo { font: inherit; font-size: 1.1vw; font-weight: 700; color: #fff; background: #2a3a57; border: 0.12vw solid #3d5480;
+           border-radius: 2vw; padding: 0.35vw 1.1vw; cursor: pointer; }
+  .radyo:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .radyo.caliyor { background: #c2410c; border-color: #f0a03c; }
+  /* Logo: amblem renkli, yazılar beyaz (logo.png) */
+  .marka img { height: 3vw; }
+  /* Beklemedeki projeler bölümü */
+  .ayrac { column-span: all; display: flex; align-items: center; gap: 1vw; margin: 0.4vw 0 1.1vw; color: #7f8ba0;
+           font-size: 1.05vw; font-weight: 700; letter-spacing: 0.15em; }
+  .ayrac::before, .ayrac::after { content: ''; flex: 1; height: 0.12vw; background: #2c3b55; }
+  .kart.bekleyen { opacity: 0.72; border-left-color: #4a5568; background: #141d2d; }
+  /* Radyo düğmeleri */
+  .radyolar { display: flex; gap: 0.6vw; }
+  /* Tamamlanma çubuğu */
+  .satir .sol { flex: 1; min-width: 0; margin-right: 1vw; }
+  .ilerleme { display: flex; align-items: center; gap: 0.6vw; margin-top: 0.25vw; }
+  .ilerleme .cubuk { flex: 1; height: 0.45vw; background: #2a3650; border-radius: 0.3vw; overflow: hidden; }
+  .ilerleme .cubuk i { display: block; height: 100%; background: linear-gradient(90deg, #2f8f5b, #4fd18b); border-radius: 0.3vw; }
+  .ilerleme .cubuk i.tam { background: #4fd18b; }
+  .ilerleme b { font-size: 1vw; color: #9fe3bb; font-weight: 700; min-width: 3.2vw; text-align: right; }
+  /* Kartlar alt satırın (radyo düğmeleri) altına girmesin */
+  main { height: calc(100% - 11.6vw); }
+  .satir.yuzdeli { padding-top: 0.2vw; padding-bottom: 0.2vw; }
+  .ilerleme { margin-top: 0.15vw; }
+  .aciklama { font-size: 1vw; }
+  .aciklama span { margin-left: 0.8vw; }
+  .aciklama span:first-child { margin-left: 0; }
+  /* Tamamlandı */
+  .tamamlandi { background: #0f2a1c; color: #7ee2a8; box-shadow: inset 0 0 0 0.12vw #3ccf7e; }
+  .satir.bitti .asama { color: #7f8ba0; }
+  /* Sorumlu rozetleri her işin başında: hangi iş kimin belli olsun */
+  .is-kisi { display: inline-flex; gap: 0.2vw; min-width: 2.2vw; margin-right: 0.5vw; vertical-align: 0.1vw; }
+  .is-kisi .kisi { font-size: 0.9vw; padding: 0.08vw 0.35vw; line-height: 1.25; }
+  .satir.bitti .is-kisi { opacity: 0.55; }
+  .kart.biten { opacity: 0.6; border-left-color: #2f8f5b; background: #121c2a; }
+  .aciklama { font-size: 0.9vw; }
+  .aciklama span { margin-left: 0.6vw; }
+  #guncel { font-size: 0.95vw; }
+  /* Büyük rakam anlık kur; altındaki küçük satır TCMB */
+  .kur .doviz .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9aa7bb; letter-spacing: 0; line-height: 1.15; margin-top: 0; }
+  .kur .doviz .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; margin-right: 0.35vw; }
+  .kur .doviz .yukari { color: #7ee2a8; }
+  .kur .doviz .asagi { color: #ff8a80; }
+  /* Anlık kurun yanında renkli günlük değişim */
+  .kur .doviz .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
+  /* Döviz ve altın kutuları tek tip */
+  .para { flex: none; width: 2.1vw; height: 2.1vw; margin-right: 0.5vw; }
+  .kulce { width: 2.4vw; height: 1.55vw; margin-right: 0.5vw; }
+  .altin { text-align: center; }
+  .altin b { color: #f5c451; }
+  .altin .anlik { display: block; white-space: nowrap; font-size: 1.05vw; font-weight: 600; color: #9aa7bb; line-height: 1.15; }
+  .altin .anlik em { font-style: normal; color: #6f7d93; font-weight: 700; letter-spacing: 0.06em; }
+  .yuzde { font-size: 1vw; font-weight: 700; margin-left: 0.5vw; align-self: flex-start; }
+  .yukari { color: #7ee2a8; }
+  .asagi { color: #ff8a80; }
+  /* NTV canlı yayın kutusu: proje kartlarının sonunda, genelde sağ altta */
+  #kartlar { display: contents; }
+  .tv-kart { padding: 0.6vw; }
+  .tv-bas { font-size: 1vw; font-weight: 800; letter-spacing: 0.1em; color: #c5ccd8; margin: 0 0 0.4vw 0.2vw; }
+  .tv-bas span { background: #d03a2f; color: #fff; font-size: 0.75vw; padding: 0.1vw 0.4vw; border-radius: 0.25vw; margin-left: 0.4vw; letter-spacing: 0.08em; }
+  .tv { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.4vw; overflow: hidden; background: #000; }
+  .tv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .radyo-ek { font: inherit; font-size: 1.1vw; font-weight: 700; color: #fff; background: #3a2230; border: 0.12vw solid #7a3d55;
+              border-radius: 2vw; padding: 0.35vw 1.1vw; cursor: pointer; }
+  .radyo-ek:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .radyo-ek.acik { background: #c0392b; border-color: #ff8a80; }
+  /* Alt satır sığsın: radyo + NTV düğmeleri biraz küçük */
+  .radyo, .radyo-ek { font-size: 0.95vw; padding: 0.3vw 0.85vw; }
+  .radyolar { gap: 0.45vw; }
+  footer .sag { gap: 0.7vw; }
+  .aciklama { font-size: 0.82vw; }
+  .aciklama span { margin-left: 0.5vw; }
+  /* Kart yerleşimi: CSS sütunları yerine 3 sabit sütun; NTV sağ altta */
+  main { column-count: auto; columns: auto; display: flex; flex-direction: column; position: relative; }
+  #kartlar { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .bolum { display: flex; gap: 1.4vw; align-items: flex-start; }
+  .bolum.son { flex: 1; align-items: stretch; }
+  .kolon { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .kolon .kart { margin-bottom: 1.2vw; }
+  .tv-yer { margin-top: auto; flex: none; margin-bottom: 0.4vw; }
+  .ayrac { margin: 0.2vw 0 1vw; }
+  .tv-kart { position: absolute; margin: 0; box-sizing: border-box; z-index: 2; }
+  /* Sayfa iskeleti: başlık + pano + alt satır alt alta; pano kalan alanı doldurur, alt satırın üstüne taşamaz */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; }
+  header { flex: none; }
+  main { flex: 1 1 auto; height: auto !important; min-height: 0; overflow: hidden; }
+  footer { position: static !important; flex: none; }
+  /* NTV başlığı yok; kutuda yalnızca yayın */
+  .tv-bas { display: none; }
+  .tv-kart { padding: 0.35vw; }
+  /* Fare/kumanda imleci: 3 sn hareketsiz kalınca gizlenir */
+  body.imlecsiz, body.imlecsiz * { cursor: none !important; }
+  /* Yazı seçilemesin: Android'in yazı imleci tutamacı (beyaz damla) çıkmasın */
+  html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; caret-color: transparent; -webkit-tap-highlight-color: transparent; }
+  /* NTV büyütme: yayına tıklayınca ekranın önünde büyük pencere, tekrar tıklayınca eski yerine */
+  .tv-dokun { position: absolute; inset: 0; z-index: 2; cursor: pointer; outline: none; border-radius: inherit; }
+  .tv-dokun:focus { box-shadow: inset 0 0 0 0.25vw #f2a03a; }
+  .tv-kart.buyuk { position: fixed !important; z-index: 1001; box-shadow: 0 0 0 0.15vw #3a4c6e, 0 1vw 4vw rgba(0,0,0,.7); }
+  #tvperde { position: fixed; inset: 0; background: rgba(4, 8, 18, 0.82); z-index: 1000; display: none; }
+  body.tv-acik #tvperde { display: block; }
+  /* Alt satır taşmasın: düğmeler her zaman tam görünür, renk açıklamaları gerekirse küçülür */
+  footer .sag { flex: none; }
+  footer .aciklama { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; margin-right: 1vw; }
+  .radyo.hata { background: #4a2a2a; border-color: #a85050; color: #ffd9d9; }
+  /* Web sitesinden: konum ve kapsam satırı, sitede olmayan projeye uyarı */
+  .konum { font-size: 1.05vw; color: #8fa0bd; margin: -0.3vw 0 0.5vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .konum b { color: #b5c3da; font-weight: 600; }
+  .sitede-yok { display: inline-block; font-size: 0.95vw; font-weight: 700; color: #ffd68a; background: #3d3220; border: 0.1vw solid #8a6a2a;
+    border-radius: 0.8vw; padding: 0.05vw 0.6vw; margin-left: 0.8vw; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  /* Harita penceresi */
+  .harita-dugme { font: inherit; font-size: 0.95vw; font-weight: 700; color: #fff; background: #1d3b4f; border: 0.12vw solid #2f6f8f;
+    border-radius: 2vw; padding: 0.3vw 0.85vw; cursor: pointer; }
+  .harita-dugme:focus { outline: 0.2vw solid #f0a03c; outline-offset: 0.15vw; }
+  .harita-dugme.acik { background: #0e7490; border-color: #67e8f9; }
+  body.harita-acik #tvperde { display: block; }
+  #haritaPencere { position: fixed; left: 3vw; top: 3vh; right: 3vw; bottom: 3vh; z-index: 1002; display: none; flex-direction: column;
+    background: #0f1724; border: 0.15vw solid #3a4c6e; border-radius: 0.8vw; box-shadow: 0 1vw 4vw rgba(0,0,0,.7); overflow: hidden; }
+  body.harita-acik #haritaPencere { display: flex; }
+  .harita-bas { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8vw 1.4vw; color: #e8eef7; }
+  .harita-bas b { font-size: 2.2vw; letter-spacing: 0.04em; }
+  .harita-bas span { font-size: 1.5vw; color: #8fa0bd; }
+  .harita-bas i { display: inline-block; width: 1.1vw; height: 1.1vw; border-radius: 50%; margin: 0 0.3vw 0 1vw; vertical-align: middle; }
+  #harita { flex: 1; background: #0b1220; }
+  .harita-not { padding: 0.6vw 1.4vw; font-size: 1.4vw; color: #8fa0bd; }
+  .pin { display: flex; align-items: center; gap: 0.4vw; white-space: nowrap; transform: translate(-0.8vw, -50%); }
+  .pin i { flex: none; width: 1.3vw; height: 1.3vw; border-radius: 50%; border: 0.18vw solid #fff; box-shadow: 0 0 0 0.25vw rgba(0,0,0,.35); }
+  .pin span { font: 600 1.35vw/1.2 inherit; font-family: inherit; color: #fff; background: rgba(15,23,36,.55); border: 0;
+    border-radius: 0.4vw; padding: 0.15vw 0.5vw; text-transform: none; letter-spacing: 0; color: #dfe6f1; }
+  .pin.aktif i { background: #1f8a4c; } .pin.bekleyen i { background: #6b7487; } .pin.bekleyen span { color: #c5ccd8; }
+  .pin.ofis i { background: #e8a33d; } .pin.ofis span { background: #e8a33d; color: #111; border-color: #e8a33d; }
+  .leaflet-container { font-family: inherit; }
+  .koyu-harita { filter: invert(1) hue-rotate(180deg) brightness(0.6) contrast(0.75) saturate(0.4); }   /* açık haritayı panoya uygun koyulaştırır */
+  .leaflet-control-attribution { font-size: 0.6vw !important; background: rgba(15,23,36,.7) !important; color: #6f7d93 !important; }
+  .leaflet-control-attribution a { color: #8fa0bd !important; }
+  /* Alt satır: renk açıklamaları ↔ referans bandı dönüşümlü */
+  .aciklama { position: relative; }
+  .aciklama .renkler { transition: opacity .6s; }
+  .aciklama .bant { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); overflow: hidden; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .aciklama .bant div { display: inline-block; white-space: nowrap; color: #b5c3da; font-weight: 600; will-change: transform; }
+  .aciklama .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
+  .aciklama .bant b { color: #fff; }
+  .logo-kutu { display: inline-flex; align-items: center; justify-content: center; width: 10.5vw; height: 3.4vw; margin-right: 1vw;
+    background: #f4f6fa; border-radius: 0.35vw; vertical-align: middle; overflow: hidden; }
+  /* Logo resimlerinin kendi kenar boşluğu var: kutuyu doldursun diye biraz büyütülür */
+  .logo-kutu img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.12); }
+  .aciklama.bant-acik .renkler { opacity: 0; }
+  .aciklama.bant-acik .bant { opacity: 1; }
+  .musteri .yer { font-size: 1.5vw; font-weight: 600; color: #9fb0cc; margin-left: 0.9vw; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+  #haritaPencere { cursor: pointer; }
+  .kapat-ipucu { font-style: normal; color: #f0a03c; margin-right: 1.5vw; }
+  .tv-kart.gizli { visibility: hidden; left: -200vw !important; top: 0 !important; }
+  /* Alt satır biraz yüksek: kayan logolar daha büyük görünsün */
+  footer { min-height: 4.2vw; box-sizing: border-box; padding-top: 0.4vw !important; padding-bottom: 0.4vw !important; }
+  footer .aciklama { align-self: stretch; display: flex; align-items: center; }
+  /* Alt satır iki hâlde: referans logoları kayar (varsayılan) ↔ tuşa basınca renk açıklamaları ve düğmeler (10 sn) */
+  footer { position: relative !important; }
+  footer .aciklama, footer .sag { transition: opacity .5s; }
+  footer.logo-modu .aciklama, footer.logo-modu .sag { opacity: 0; }
+  /* Bant kendi zeminiyle alt satırın tamamını örter: düğmeler arkada kalsa bile görünmez */
+  footer > .bant { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 0 2vw; display: flex; align-items: center; overflow: hidden;
+    background: #0f1724; z-index: 5; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; pointer-events: none; }
+  footer.logo-modu > .bant { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
+  footer.logo-modu .aciklama, footer.logo-modu .sag { visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+  footer > .bant > div { white-space: nowrap; will-change: transform; color: #b5c3da; font-weight: 600; }
+  footer > .bant em { font-style: normal; color: #e8a33d; margin: 0 0.6vw; }
+  footer > .bant b { color: #fff; }
+  .radyo-ek.acik { background: #c0392b; border-color: #ff8a80; }
+  /* Daha sık yerleşim: boşluklar biraz daraltıldı, kazanılan yer yazılara gider */
+  .kart { padding: 0.7vw 1vw; margin-bottom: 0.9vw; }
+  .bas { margin-bottom: 0.3vw; }
+  .yapi-blok { margin-top: 0.4vw; }
+  .yapi { padding: 0.25vw 0.8vw 0.15vw; }
+  .satir { padding: 0.2vw 0; }
+  .ayrac { margin: 0.1vw 0 0.6vw !important; }
+  .kisiler { flex: none; flex-wrap: nowrap; }   /* kişi rozetleri tek satırda kalsın */
+  /* Teslim tarihi: yapı başlığının sağında; 7 gün veya az kalınca sarı, geçince kırmızı */
+  .yapi { display: flex; justify-content: space-between; align-items: center; gap: 0.6vw; }
+  .teslim { font-size: 1.05vw; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap;
+    padding: 0.1vw 0.55vw; border-radius: 1vw; border: 0.12vw solid #8796b0; color: #d6deeb; }
+  .teslim::before { content: "⚑ "; }
+  .teslim.yakin { border-color: #f2c230; color: #f2c230; }
+  .teslim.gecti { border-color: #e5484d; background: #d03a2f; color: #fff; }
+  .yapi-blok.teslim-yakin { border-left-color: #f2c230; }
+  .yapi-blok.teslim-gecti { border-left-color: #e5484d; }
+  .renkler i.teslim-i { background: transparent !important; border: 0.12vw solid #8796b0; }
+  /* İş ve proje adları tek satırda kalır; sığmazsa pano küçülür (dar/dik ekranda rozetler yazının üstüne binmesin) */
+  .asama, .musteri { white-space: nowrap; }
+  /* Pano genişliğe takılıp yazılar daha fazla büyüyemezse kalan yükseklik satır aralıklarına dağıtılır (altta boşluk kalmasın) */
+  .satir, .satir.yuzdeli { padding-top: calc(0.2vw + var(--ek, 0px)); padding-bottom: calc(0.2vw + var(--ek, 0px)); }
+  /* Son kartların altı ile logo şeridi arasında gereksiz boşluk kalmasın */
+  main { padding-bottom: 0.3vw; }
+  .bolum.son .kolon > .kart:last-child { margin-bottom: 0; }
+  /* Sahadaki kişi sayısı: günlük rapordan gelir, işin adının yanında o adette simge */
+  /* Sahadaki çalışan sayısı: uzaktan okunsun diye simge + rakam, belirgin bir hap içinde */
+  .sahada { display: inline-flex; align-items: center; gap: 0.3vw; margin-left: 0.8vw; padding: 0.05vw 0.55vw; border-radius: 1vw;
+    background: #3d3220; border: 0.1vw solid #b8893a; color: #ffd68a; font-weight: 800; font-size: 1.35vw; line-height: 1.2; white-space: nowrap; vertical-align: 0.1vw; }
+  .sahada svg { width: 1vw; height: 1.1vw; flex: none; }
+  .sahada b { font-weight: 800; }
+  .calisma-yok { display: inline-block; margin-left: 0.7vw; padding: 0.12vw 0.55vw; border-radius: 1vw; border: 0.08vw dashed #f28a95; color: #ffb3bb; font-size: 0.8em; font-weight: 700; line-height: 1.2; white-space: nowrap; vertical-align: 0.1vw; }
+  /* --- Telefon görünümü (dar ekran ya da ?gorunum=telefon): tek sütun, büyük yazı, aşağı kaydırılır ---
+     Kartlar TV'deki bir sütunun aynısı; script onları ekran genişliğine göre büyütür (transform: scale). */
+  html.telefon, html.telefon body { height: auto; }
+  html.telefon body { display: block; overflow-x: hidden; overflow-y: auto; }
+  html.telefon main { padding: 8px 8px 4px; }
+  html.telefon .asama, html.telefon .musteri { white-space: normal; }
+  html.telefon .tv-kart, html.telefon #tvperde, html.telefon #haritaPencere { display: none !important; }
+  html.telefon header { grid-template-columns: 1fr auto; row-gap: 6px; column-gap: 10px;
+    padding: 10px 12px 8px; border-bottom: 2px solid #24324a; }
+  html.telefon .marka img { height: 30px; max-width: 55vw; }
+  html.telefon .saat b { font-size: 26px; }
+  html.telefon .saat small { font-size: 12px; }
+  html.telefon .piyasa { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 10px; }
+  html.telefon .kur { gap: 10px; }
+  html.telefon .kur .kaynak { display: none; }
+  html.telefon .kur .doviz b, html.telefon .altin b { font-size: 16px; }
+  html.telefon .kur .doviz .anlik, html.telefon .altin .anlik { font-size: 10px; }
+  html.telefon .para { width: 18px; height: 18px; margin-right: 4px; }
+  html.telefon .kulce { width: 22px; height: 14px; margin-right: 4px; }
+  html.telefon .yuzde, html.telefon .kur .doviz .yuzde { font-size: 10px; margin-left: 3px; }
+  html.telefon .altin { padding-left: 10px; border-left-width: 1px; }
+  html.telefon footer { min-height: 0; padding: 6px 12px 14px !important; justify-content: center; font-size: 12px; }
+  html.telefon footer .aciklama, html.telefon footer > .bant, html.telefon .radyolar { display: none !important; }
+  html.telefon footer .sag, html.telefon footer.logo-modu .sag { opacity: 1 !important; visibility: visible !important; gap: 6px; }
+  html.telefon #guncel { font-size: 12px; }
+  .kart.kart-devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marka"><img src="logo.png" alt="ENART Yapı Sistemleri" onerror="this.style.display='none'"></div>
+  <div class="piyasa"><div id="kur" class="kur"></div><div id="altin" class="doviz altin"></div></div>
+  <div class="saat"><b id="saat">--:--</b><small id="tarih"></small></div>
+</header>
+<main id="pano"><div id="kartlar"></div><div class="kart tv-kart" id="tvkart"><div class="tv-bas">NTV <span>CANLI</span></div><div class="tv"><iframe id="ntv" title="NTV canlı yayın"
+  src="https://www.youtube.com/embed/live_stream?channel=UC9TDTjbOjFB9jADmPhSAPsw&autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fpano.enartyapi.com"
+  allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" frameborder="0"></iframe><div class="tv-dokun" id="tvdokun" tabindex="0" role="button" aria-label="Yayını büyüt"></div></div></div></main>
+<div id="tvperde"></div>
+<div id="haritaPencere"><div class="harita-bas"><b>DEVAM EDEN PROJELER</b><span><em class="kapat-ipucu">✕ Kapatmak için herhangi bir tuş</em><i style="background:#1f8a4c"></i>Devam eden<i style="background:#6b7487"></i>Beklemede<i style="background:#e8a33d"></i>Ofis</span></div><div id="harita"></div><div class="harita-not" id="haritaNot"></div></div>
+<footer class="logo-modu">
+  <div class="aciklama"><div class="renkler">
+    <span><i style="background:#1f8a4c"></i>Devam</span>
+    <span><i style="background:#2563c4"></i>Sırada</span>
+    <span><i style="background:#7c4dcc"></i>Sipariş verildi</span>
+    <span><i style="background:#d4621f"></i>Sipariş verilmedi</span>
+    <span><i style="background:#14532d"></i>Hazır</span>
+    <span><i style="background:#3a4456"></i>Beklemede</span>
+    <span><i style="background:#0f2a1c;border:0.12vw solid #3ccf7e"></i>Tamamlandı</span>
+    <span><i style="background:#0e8a96"></i>Planlı tarih</span>
+    <span><i style="background:#f2c230"></i>Bugün</span>
+    <span><i style="background:#d03a2f"></i>Tarihi geçti</span>
+    <span><i class="teslim-i"></i>⚑ Teslim</span>
+  </div></div>
+  <div class="sag"><span id="hata"></span> <span id="guncel"></span><span class="radyolar"><button class="radyo" data-kanal="0" autofocus>▶ Fenomen Türk</button><button class="radyo" data-kanal="1">▶ Joy FM</button><button class="radyo" data-kanal="2">▶ Power FM</button><button id="ntvses" class="radyo-ek">📺 NTV</button><button id="haritaDugme" class="harita-dugme">🗺 Harita</button></span></div>
+  <div class="bant" id="bant"><div id="bantYazi"></div></div>
+</footer>
+<script>window.ORNEK_SITE = [{"client": "Abalıoğlu Yağ San. ve Tic. A.Ş. Aliağa Tesisi", "scope": "Yeni Hazırlama Binası Çelik Konstrüksiyon İşleri", "location": "Aliağa, İzmir"}, {"client": "Horozgediği Lojistik Nakliyat Pet. İnş. San. Tic. A.Ş.", "scope": "3. Etap Depo İnşaatı Çelik Konstrüksiyon İşleri", "location": "Aliağa, İzmir"}, {"client": "Tamuğur Orman Ürünleri Ltd. Şti.", "scope": "Depo İnşaatı", "location": "Menemen, İzmir"}, {"client": "O2 Organik San. ve Tic. Ltd. Şti.", "scope": "Sundurma Çelik Konstrüksiyon İşleri", "location": "Kemalpaşa, İzmir"}, {"client": "Tariş Zeytin Zeytinyağı Ticaret A.Ş.", "scope": "Nötralizasyon Binası ve Kazan Dairesi İnşaatları", "location": "AOSB, Çiğli, İzmir"}, {"client": "Batı Prefabrik Sanayi ve Ticaret A.Ş.", "scope": "Vinç Yürüme Yolu Yapılması", "location": "Tire, İzmir"}, {"client": "Ozan Öztürk Evi", "scope": "Çatı ve Balkon Çelik Konstrüksiyonları", "location": "Urla, İzmir"}, {"client": "Unifeed Su Ürünleri Yem San. ve Tic. A.Ş.", "scope": "Sundurma Çelik Konstrüksiyon İşleri", "location": "Subaşı, Torbalı, İzmir"}];</script>
+<script>
+  // --- Telefon görünümü: telefonda (dik ya da yatık) kendiliğinden açılır.
+  // Adrese ?gorunum=telefon eklenirse her ekranda telefon görünümü, ?gorunum=tv eklenirse her zaman TV görünümü.
+  var GORUNUM = (/[?&]gorunum=(telefon|tv)\b/.exec(location.search) || [])[1] || '';
+  function telefonMu() {
+    if (GORUNUM) return GORUNUM === 'telefon';
+    var dokunmatik = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    return window.innerWidth < 600 || (dokunmatik && window.innerHeight < 450);
+  }
+  var TELEFON = telefonMu(), SON_GENISLIK = window.innerWidth;
+  document.documentElement.classList.toggle('telefon', TELEFON);
+  // Sayfa kendini yenilerken seçilen görünüm adreste kalsın
+  function gorunumEki() { return GORUNUM ? '&gorunum=' + GORUNUM : ''; }
+  var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  var AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+  function iki(n) { return (n < 10 ? '0' : '') + n; }
+  function kacis(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function saatiGuncelle() {
+    var d = new Date();
+    document.getElementById('saat').textContent = iki(d.getHours()) + ':' + iki(d.getMinutes());
+    document.getElementById('tarih').textContent = d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + d.getFullYear() + ' ' + GUNLER[d.getDay()];
+  }
+
+  function rozet(durum, tarih) {
+    // Tamamlanan iş, tarihi geçmiş olsa bile "geçti" sayılmaz
+    if ((durum || '').toLocaleLowerCase('tr') === 'tamamlandı') return { sinif: 'tamamlandi', yazi: '✓ Tamamlandı' };
+    if (tarih) {
+      var p = tarih.split('-');
+      var t = new Date(+p[0], +p[1] - 1, +p[2]);
+      var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+      var yazi = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + ' ' + GUNLER[t.getDay()];
+      if (t < bugun) return { sinif: 'gecikti', yazi: yazi + ' · geçti' };
+      if (t.getTime() === bugun.getTime()) return { sinif: 'bugun', yazi: 'Bugün' };
+      return { sinif: 'tarih', yazi: yazi };
+    }
+    var d = (durum || '').toLocaleLowerCase('tr');
+    if (d === 'devam') return { sinif: 'devam', yazi: 'Devam' };
+    if (d === 'sırada') return { sinif: 'sirada', yazi: 'Sırada' };
+    if (d === 'hazır') return { sinif: 'hazir', yazi: 'Hazır' };
+    if (d === 'beklemede') return { sinif: 'beklemede', yazi: 'Beklemede' };
+    if (d === 'sipariş verildi') return { sinif: 'siparis-verildi', yazi: 'Sipariş verildi' };
+    if (d === 'sipariş verilmedi') return { sinif: 'siparis-verilmedi', yazi: 'Sipariş verilmedi' };
+    return { sinif: 'beklemede', yazi: durum || '—' };
+  }
+
+  // Teslim tarihi: tabloda Aşama sütununa "Teslim", Tarih sütununa teslim günü yazılan satır.
+  // O satır iş olarak gösterilmez; yapının başlığında rozet olur. Tarih yoksa hiçbir şey görünmez.
+  function teslimMi(asama) { return String(asama || '').trim().toLocaleLowerCase('tr') === 'teslim'; }
+  function teslimRozeti(tarih) {
+    // "2027-01-15" (betiğin gönderdiği) ya da "15.01.2027" (tabloya yazıldığı gibi) kabul edilir
+    var m = String(tarih || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})|^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+    if (!m) return null;
+    var t = m[1] ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(+m[6], +m[5] - 1, +m[4]);
+    if (isNaN(t)) return null;
+    var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+    var fark = Math.round((t - bugun) / 86400000);
+    var gun = iki(t.getDate()) + '.' + iki(t.getMonth() + 1);
+    if (fark < 0) return { sinif: 'gecti', yazi: 'Teslim ' + gun + ' · ' + (-fark) + ' gün geçti' };
+    if (fark === 0) return { sinif: 'gecti', yazi: 'Teslim bugün' };
+    return { sinif: fark <= 7 ? 'yakin' : '', yazi: 'Teslim ' + gun + ' · ' + fark + ' gün kaldı' };
+  }
+
+  // Gecikmiş ve bugünkü işler en önde, beklemedekiler en sonda.
+  // "Hazır" (malzeme hazır, iş başlamadı) projeyi aktif yapmaz: yalnızca beklemede/hazır işi olan proje beklemede sayılır
+  var ONCELIK = { gecikti: 0, bugun: 0, 'siparis-verilmedi': 1, devam: 2, tarih: 3, 'siparis-verildi': 3, sirada: 4, beklemede: 5, hazir: 5, tamamlandi: 6 };
+  var KISILER = {};
+
+  function kisiRozeti(k) {
+    var bilgi = KISILER[k] || KISILER[k.toLocaleUpperCase('tr')];
+    var stil = bilgi ? ' style="background:' + bilgi.renk + ';color:' + bilgi.yazi + '"' : '';
+    var baslik = bilgi && bilgi.ad ? ' title="' + kacis(bilgi.ad) + '"' : '';
+    return '<span class="kisi"' + stil + baslik + '>' + kacis(k) + '</span>';
+  }
+
+  // --- Web sitesindeki devam eden projeler (enartyapi.com/projeler.json) ---
+  // Kartlara konum/kapsam satırı eklenir; panoda olup sitede olmayan proje ve yapı işaretlenir.
+  var SITE_PROJELER = null, SON_SATIRLAR = null, SITE_REF = null, HARITA_PROJELER = [];
+  try { SITE_REF = JSON.parse(localStorage.getItem('panoSiteRef') || 'null'); } catch (e) {}
+  try { SITE_PROJELER = JSON.parse(localStorage.getItem('panoSite') || 'null'); } catch (e) {}
+  var SITE_ESLER = { tospi: 'tosbi' };   // panodaki kısa ad → sitedeki ad (yazılışı farklı olanlar)
+  var PANO_YERLER = { ftlotus: 'Menemen, İzmir' };   // sitede olmayan projeler için konum (panodaki ad → yer)
+  function adNorm(t) {
+    return String(t || '').replace(/\([^)]*\)/g, '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
+      .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+      .replace(/[^a-z0-9]/g, '');
+  }
+  function sitedeBul(ad) {
+    if (!SITE_PROJELER) return null;
+    var n = adNorm(ad); n = SITE_ESLER[n] || n;
+    if (!n) return null;
+    for (var i = 0; i < SITE_PROJELER.length; i++) {
+      var s = adNorm(SITE_PROJELER[i].client);
+      if (s.indexOf(n) === 0 || n.indexOf(s) === 0) return SITE_PROJELER[i];
+    }
+    return null;
+  }
+  // Yapı düzeyi: müşteri sitede olsa da panodaki yapı (ör. Tariş Misafirhane) sitedeki kapsamda geçmiyorsa uyarı
+  var YAPI_ESLER = {};   // panodaki yapı adı → sitedeki kapsamda geçen ad (yazılışı farklı olanlar)
+  var GENEL_KELIME = { bina: 1, binasi: 1, insaat: 1, insaati: 1, isleri: 1, celik: 1, konstruksiyon: 1, yapi: 1, yeni: 1, nolu: 1, etap: 1 };
+  function yapiSitede(sp, yapiAdi) {
+    var n = adNorm(yapiAdi);
+    if (!n) return true;
+    n = YAPI_ESLER[n] || n;
+    var metin = adNorm([sp.scope].concat(sp.subItems || []).join(' '));
+    if (metin.indexOf(n) >= 0) return true;
+    // Ad birebir geçmiyorsa anlamlı kelimelerinden biri yeter ("6 nolu depo" → "3. Etap Depo İnşaatı")
+    return String(yapiAdi).replace(/\([^)]*\)/g, ' ').split(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/).map(adNorm)
+      .some(function (w) { return w.length >= 4 && !GENEL_KELIME[w] && metin.indexOf(w) >= 0; });
+  }
+  function siteyiAl() {
+    if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; SITE_REF = window.ORNEK_REF || null; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
+    fetch('https://enartyapi.com/projeler.json?t=' + Math.floor(Date.now() / 120000), { credentials: 'omit' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (v) {
+        if (!v || !v.ongoing) return;
+        SITE_PROJELER = v.ongoing;
+        try { localStorage.setItem('panoSite', JSON.stringify(v.ongoing)); } catch (e) {}
+        if (v.references) {
+          SITE_REF = { sayi: v.completedCount || 0, adlar: v.references, logolar: v.logos || [] };
+          try { localStorage.setItem('panoSiteRef', JSON.stringify(SITE_REF)); } catch (e) {}
+        }
+        if (SON_SATIRLAR) ciz(SON_SATIRLAR);
+      })
+      .catch(function () {});   // site okunamazsa pano eskisi gibi çalışır
+  }
+
+  // --- Sahada çalışan kişi sayısı (rapor.enartyapi.com günlük raporları) ---
+  var SAHA_ADRESI = 'https://script.google.com/macros/s/AKfycbzPKAZhVh1_JQ3qrbqvzmDLuRm466GXFFh8IDo4Li5-UPWmHaZzdgWYRDhadbyEhI_m9g/exec';
+  var SAHADA = {}, BITEN = {};     // BITEN: tamamlanalı bir gün geçmiş işler, panoda gösterilmez
+  try { BITEN = JSON.parse(localStorage.getItem('panoBiten')) || {}; } catch (e) {}
+  function isAnahtari(m, y, a) { return [m, y, String(a || '').replace(/\s*\(yeni iş\)\s*$/i, '')].map(adNorm).join('|'); }
+  function sahadaCiz(n) {
+    if (n < 0) return '<span class="calisma-yok">Bugün çalışma yok</span>';
+    if (!n) return '';
+    // Uzaktan net okunsun: her zaman tek simge ve rakam
+    var kisi = '<svg viewBox="0 0 20 22" fill="currentColor"><circle cx="10" cy="5" r="4.5"/><path d="M1 22c0-6 4-9.5 9-9.5s9 3.5 9 9.5z"/></svg>';
+    return '<span class="sahada" title="Sahada ' + n + ' kişi">' + kisi + '<b>' + n + '</b></span>';
+  }
+  function sahayiAl() {
+    if (window.ORNEK_VERI) { sahaYaz(window.ORNEK_SAHA || [], window.ORNEK_BITEN, window.ORNEK_YOK); return; }
+    fetch(SAHA_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (v) { if (v && v.kisi) sahaYaz(v.kisi, v.biten, v.yok); })
+      .catch(function () { /* gelmezse son bilinen sayılar kalır, pano etkilenmez */ });
+  }
+  function sahaYaz(l, b, yok) {
+    var yeni = {}, biten = b ? {} : BITEN;
+    (b || []).forEach(function (x) { biten[isAnahtari(x.m, x.y, x.a)] = 1; });
+    l.forEach(function (x) { yeni[isAnahtari(x.m, x.y, x.a)] = Math.max(0, Math.min(99, Math.round(Number(x.k)) || 0)); });
+    (yok || []).forEach(function (x) { yeni[isAnahtari(x.m, x.y, x.a)] = -1; });   // firma bugün çalışma olmadığını bildirdi
+    if (JSON.stringify([yeni, biten]) === JSON.stringify([SAHADA, BITEN])) return;
+    SAHADA = yeni; BITEN = biten;
+    try { localStorage.setItem('panoBiten', JSON.stringify(BITEN)); } catch (e) {}
+    if (SON_SATIRLAR) ciz(SON_SATIRLAR);
+  }
+
+  function ciz(satirlar) {
+    SON_SATIRLAR = satirlar;
+    // Boş bırakılan Sorumlu / Müşteri / Yapı hücreleri bir üstteki satırdan devam eder
+    var onceki = { sorumlu: '', musteri: '', yapi: '' };
+    var gruplar = [], indeks = {};
+    satirlar.forEach(function (s) {
+      if (s.musteri) { if (s.musteri !== onceki.musteri) { onceki.yapi = ''; onceki.sorumlu = ''; } onceki.musteri = s.musteri; }
+      if (s.sorumlu) onceki.sorumlu = s.sorumlu;
+      if (s.yapi) onceki.yapi = s.yapi;
+      if (!s.asama && !onceki.musteri) return;
+      var m = onceki.musteri;
+      if (!indeks[m]) { indeks[m] = { musteri: m, kisiler: [], yapilar: [], yIndeks: {} }; gruplar.push(indeks[m]); }
+      var g = indeks[m];
+      onceki.sorumlu.split(/[,\s]+/).forEach(function (k) { if (k && g.kisiler.indexOf(k) < 0) g.kisiler.push(k); });
+      var y = onceki.yapi || '';
+      if (!g.yIndeks[y]) { g.yIndeks[y] = { ad: y, isler: [], teslim: '' }; g.yapilar.push(g.yIndeks[y]); }
+      if (s.teslim) g.yIndeks[y].teslim = s.teslim;   // tablodaki "Teslim" sütunu (H)
+      if (teslimMi(s.asama)) { if (s.tarih) g.yIndeks[y].teslim = s.tarih; return; }
+      if (!s.asama) return;
+      var k = isAnahtari(m, y, s.asama), r = rozet(s.durum, s.tarih);
+      if (r.sinif === 'tamamlandi' && BITEN[k]) { g.yIndeks[y].gizli = true; return; }
+      // %100 girilmiş ama ofis henüz onaylamamış
+      if (typeof s.yuzde === 'number' && s.yuzde >= 100 && String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam') r = { sinif: 'devam', yazi: 'Onay bekliyor' };
+      g.yIndeks[y].isler.push({ asama: s.asama, sorumlu: onceki.sorumlu.split(/[,\s]+/).filter(Boolean), kisi: SAHADA[k] || 0, suruyor: String(s.durum || '').trim().toLocaleLowerCase('tr') === 'devam', r: r, yuzde: (typeof s.yuzde === 'number') ? s.yuzde : null });
+    });
+
+    // Bütün işleri gizlenen yapı ve proje de kalkar
+    gruplar = gruplar.filter(function (g) {
+      var vardi = g.yapilar.length;
+      g.yapilar = g.yapilar.filter(function (y) { return y.isler.length || !y.gizli; });
+      return g.yapilar.length || !vardi;
+    });
+
+    // Sıralama: en aktif projeler başa, beklemede olanlar sona
+    gruplar.forEach(function (g, gi) {
+      g.sira = gi;
+      // Proje içindeki yapılar ve aşamalar tablodaki sırasıyla kalır; sadece projenin önceliği hesaplanır
+      g.yapilar.forEach(function (y) {
+        y.oncelik = y.isler.reduce(function (en, i) { return Math.min(en, ONCELIK[i.r.sinif]); }, 9);
+        // İşlerin hepsi tamamlandıysa teslim rozeti gösterilmez
+        var bitti = y.isler.length && y.isler.every(function (i) { return i.r.sinif === 'tamamlandi'; });
+        y.tr = bitti ? null : teslimRozeti(y.teslim);
+      });
+      g.oncelik = g.yapilar.reduce(function (en, y) { return Math.min(en, y.oncelik); }, 9);
+      g.aktif = g.yapilar.reduce(function (t, y) { return t + y.isler.filter(function (i) { return ONCELIK[i.r.sinif] <= 2; }).length; }, 0);
+    });
+    gruplar.sort(function (a, b) { return a.oncelik - b.oncelik || b.aktif - a.aktif || a.sira - b.sira; });
+
+    HARITA_PROJELER = [];
+    var bolumler = [{ baslik: '', kartlar: [] }, { baslik: 'BEKLEMEDEKİ PROJELER', kartlar: [] }, { baslik: 'TAMAMLANAN PROJELER', kartlar: [] }];
+    gruplar.forEach(function (g) {
+      var gec = g.yapilar.some(function (y) { return y.isler.some(function (i) { return i.r.sinif === 'gecikti'; }); });
+      // Tüm işleri beklemede olan projeler ayrı bir bölümde, soluk gösterilir
+      var bekleyen = g.oncelik === ONCELIK.beklemede;
+      var biten = g.oncelik === ONCELIK.tamamlandi;   // tüm işleri tamamlanmış proje
+      var sp = sitedeBul(g.musteri), siteUyari = '', konum = '';
+      var panoYer = PANO_YERLER[adNorm(g.musteri)] || '';
+      if (!biten) HARITA_PROJELER.push({ ad: g.musteri.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), durum: bekleyen ? 'bekleyen' : 'aktif', yer: sp ? sp.location : panoYer });
+      if (!sp && panoYer) {
+        var py = panoYer.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== 'İzmir'; }).pop() || '';
+        if (py) konum = '<span class="yer">📍 ' + kacis(py) + '</span>';
+      }
+      if (sp) {
+        // Yalnızca ilçe: "AOSB, Çiğli, İzmir" → "Çiğli"; proje adının yanında, biraz küçük
+        var yer = String(sp.location || '').split(',').map(function (x) { return x.trim(); })
+          .filter(function (x) { return x && x !== 'İzmir'; }).pop() || '';
+        if (yer) konum = '<span class="yer">📍 ' + kacis(yer) + '</span>';
+        if (biten) siteUyari = '<span class="sitede-yok">🌐 sitede hâlâ devam ediyor</span>';
+      } else if (SITE_PROJELER && !biten) {
+        siteUyari = '<span class="sitede-yok">🌐 sitede yok</span>';
+      }
+      bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
+        '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div></div>' +   // sorumlu rozetleri artık her işin başında
+        g.yapilar.map(function (y) {
+          var tr = y.tr ? '<span class="teslim ' + y.tr.sinif + '">' + kacis(y.tr.yazi) + '</span>' : '';
+          var yapiBitti = y.isler.length && y.isler.every(function (i) { return i.r.sinif === 'tamamlandi'; });
+          var yapiUyari = (sp && !biten && !yapiBitti && y.ad && !yapiSitede(sp, y.ad)) ? '<span class="sitede-yok">🌐 sitede yok</span>' : '';
+          return '<div class="yapi-blok' + (y.tr && y.tr.sinif ? ' teslim-' + y.tr.sinif : '') + '">' +
+            (y.ad || tr ? '<div class="yapi"><span>' + kacis(y.ad) + yapiUyari + '</span>' + tr + '</div>' : '') +
+            y.isler.map(function (i) {
+              // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
+              var cubuk = i.yuzde === null ? '' :
+                '<div class="ilerleme"><div class="cubuk"><i style="width:' + i.yuzde + '%"' + (i.yuzde >= 100 ? ' class="tam"' : '') + '></i></div><b>%' + i.yuzde + '</b></div>';
+              return '<div class="satir' + (cubuk ? ' yuzdeli' : '') + (i.r.sinif === 'tamamlandi' ? ' bitti' : '') + '"><div class="sol">' + (i.sorumlu.length ? '<span class="is-kisi">' + i.sorumlu.map(kisiRozeti).join('') + '</span>' : '') + '<span class="asama">' + kacis(i.asama) + '</span>' + (i.suruyor ? sahadaCiz(i.kisi) : '') + cubuk + '</div><span class="rozet ' + i.r.sinif + '">' + kacis(i.r.yazi) + '</span></div>';
+            }).join('') + '</div>';
+        }).join('') + '</div>');
+    });
+
+    SON_BOLUMLER = bolumler.filter(function (b) { return b.kartlar.length; });
+    yerlestir();   // TV kutusuna dokunulmaz, yayın yeniden yüklenmez
+    var d = new Date();
+    document.getElementById('guncel').textContent = 'Güncelleme ' + iki(d.getHours()) + ':' + iki(d.getMinutes());
+    document.getElementById('hata').textContent = '';
+    olcekle();
+    tvKonumla();
+  }
+
+  // Kartlar ekrana sığmazsa yazıyı biraz küçült
+  // Kartlar 3 sütuna, her kart en kısa sütuna gelecek şekilde yerleştirilir.
+  // Son bölümün sağ sütununun en altında NTV için yer ayrılır; TV kutusu oraya oturtulur.
+  var SON_BOLUMLER = [];
+  // Son bölümde sağ sütuna, TV'ye yer kalsın diye kart konurken bir "ceza" eklenir
+  function tvTahminiBoy(gen) {
+    var tv = document.getElementById('tvkart'); if (!tv) return 0;
+    tvSifirla(); tv.style.width = gen + 'px';
+    return tv.offsetHeight;
+  }
+  // Çok uzun bir kart (ör. çok yapılı Tariş) tek sütunu uzatıp bütün panoyu küçültmesin diye
+  // yapı başlıklarından bölünür; devamı "PROJE devam" başlığıyla başka sütuna gider.
+
+  function yerlestir() {
+    var kap = document.getElementById('kartlar');
+    kap.innerHTML = '';
+    var bolumler = SON_BOLUMLER.length ? SON_BOLUMLER : [{ baslik: '', kartlar: [] }];
+    bolumler.forEach(function (b, bi) {
+      if (b.baslik) {
+        var ay = document.createElement('div'); ay.className = 'ayrac';
+        ay.innerHTML = '<span>' + b.baslik + '</span>'; kap.appendChild(ay);
+      }
+      var satir = document.createElement('div');
+      var son = bi === bolumler.length - 1;
+      satir.className = 'bolum' + (son ? ' son' : '');
+      kap.appendChild(satir);
+      var kartlar0 = b.kartlar.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
+      if (TELEFON) {   // telefonda tek sütun, kartlar sırayla alt alta (bölme yok)
+        var tek = document.createElement('div'); tek.className = 'kolon'; satir.appendChild(tek);
+        kartlar0.forEach(function (el) { tek.appendChild(el); });
+        return;
+      }
+      var kolonlar = [0, 1, 2].map(function () { var k = document.createElement('div'); k.className = 'kolon'; satir.appendChild(k); return k; });
+      var ceza = son && TV_PANODA ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
+      // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
+      var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
+      var kartlar = kartlar0;
+      if (kartlar.length > 10) {   // çok kart varsa eski yöntem: sırayla en kısa sütuna
+        kartlar.forEach(function (el) {
+          var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
+          en.appendChild(el);
+        });
+        return;
+      }
+      dengeliYerlestir(kartlar, kolonlar, ceza);
+    });
+  }
+
+  // Sütunlar dengelenir: en uzun sütun olabildiğince kısa olsun ki yazılar büyüyebilsin.
+  // Kartların sırası sütun içinde korunur. Tek başına çok uzun bir proje kartı yapı başlıklarından
+  // ikiye bölünebilir; "(devam)" yarısı ana kartın hemen sağındaki sütuna, mümkünse aynı hizaya konur.
+  function dengeliYerlestir(kartlar, kolonlar, ceza) {
+    var olcu = kolonlar[0], bosluk = 0;
+    function yuks(el) {
+      olcu.appendChild(el);
+      if (!bosluk) bosluk = parseFloat(getComputedStyle(el).marginBottom) || 0;
+      var h = el.offsetHeight + bosluk; olcu.removeChild(el); return h;
+    }
+    var parcalar = kartlar.map(function (el, i) { return { el: el, kart: i, h: yuks(el) }; });
+    var toplam = ceza + parcalar.reduce(function (t, p) { return t + p.h; }, 0);
+
+    // En uzun kartı yapı sınırından ikiye bölme seçeneği
+    var bolunmus = null, enUzun = parcalar.reduce(function (a, p) { return p.h > a.h ? p : a; }, parcalar[0]);
+    if (enUzun && enUzun.h > toplam / 3) {
+      var bas = enUzun.el.querySelector('.bas'), bloklar = enUzun.el.querySelectorAll('.yapi-blok');
+      if (bas && bloklar.length > 1) {
+        var enIyi = null;
+        for (var k = 1; k < bloklar.length; k++) {
+          var a = enUzun.el.cloneNode(false), c = enUzun.el.cloneNode(false);
+          a.appendChild(bas.cloneNode(true)); c.appendChild(bas.cloneNode(true)); c.classList.add('kart-devam');
+          for (var j = 0; j < bloklar.length; j++) (j < k ? a : c).appendChild(bloklar[j].cloneNode(true));
+          var ha = yuks(a), hc = yuks(c);
+          if (!enIyi || Math.max(ha, hc) < enIyi.m) enIyi = { m: Math.max(ha, hc), a: a, c: c, ha: ha, hc: hc };
+        }
+        bolunmus = [];
+        parcalar.forEach(function (p) {
+          if (p !== enUzun) bolunmus.push(p);
+          else { bolunmus.push({ el: enIyi.a, kart: p.kart, h: enIyi.ha, ilk: true }); bolunmus.push({ el: enIyi.c, kart: p.kart, h: enIyi.hc, ikinci: true }); }
+        });
+      }
+    }
+
+    // Sıra korunarak her kart bir sütuna: bütün olasılıklar denenir (en çok 3^11).
+    // Önce en kısa "en uzun sütun" bulunur; ona %3 yakın dağılımlar içinden devam yarısı
+    // ana yarıyla en iyi hizalanan, sonra en dengeli olan seçilir.
+    function dagit(liste, sinir, sec, ziyaret) {
+      var n = liste.length;
+      (function dene(i, h, ust1, ust2) {
+        var m = Math.max(h[0], h[1], h[2]);
+        if (m > sinir.m) return;
+        if (i === n) { ziyaret(m, h, Math.abs(ust1 - ust2), sec); return; }
+        var p = liste[i];
+        for (var c = 0; c < 3; c++) {
+          if (p.ikinci && c !== sec[i - 1] + 1) continue;   // devam yarısı ana yarının hemen sağında
+          sec[i] = c;
+          var y = h.slice(); y[c] += p.h;
+          dene(i + 1, y, p.ilk ? h[c] : ust1, p.ikinci ? h[c] : ust2);
+        }
+      })(0, [0, 0, ceza], 0, 0);
+    }
+    function enIyiDagilim(liste) {
+      var sinir = { m: Infinity }, sec = new Array(liste.length);
+      dagit(liste, sinir, sec, function (m) { if (m < sinir.m) sinir.m = m; });
+      if (!isFinite(sinir.m)) return null;
+      var en = null, esik = { m: sinir.m * 1.03 + 1 };
+      dagit(liste, esik, sec, function (m, h, kayma, s) {
+        var kare = h[0] * h[0] + h[1] * h[1] + h[2] * h[2];
+        if (!en || kayma < en.kayma - 2 || (Math.abs(kayma - en.kayma) <= 2 && kare < en.kare)) en = { m: m, kayma: kayma, kare: kare, sec: s.slice() };
+      });
+      return en;
+    }
+    var tek = enIyiDagilim(parcalar), iki = bolunmus ? enIyiDagilim(bolunmus) : null;
+    // Bölmek ancak belirgin kazanç sağlıyorsa (%8'den fazla)
+    var secilen = (iki && iki.m < tek.m * 0.92) ? { liste: bolunmus, d: iki } : { liste: parcalar, d: tek };
+    secilen.liste.forEach(function (p, i) { kolonlar[secilen.d.sec[i]].appendChild(p.el); });
+  }
+
+  // TV kutusu DOM'da hiç taşınmaz (taşınırsa yayın yeniden yüklenir); sağ alttaki boş alana yerleştirilir.
+  // Boş alanın tamamı ölçülür; oraya sığan en büyük 16:9 ekran seçilir (solda kart yoksa sola doğru da genişler).
+  function kutu(e, kok) {
+    var x = 0, y = 0, el = e;
+    while (el && el !== kok) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    return { x: x, y: y, r: x + e.offsetWidth, b: y + e.offsetHeight };
+  }
+  function tvSifirla() {
+    var v = document.querySelector('#tvkart .tv');
+    if (v) { v.style.paddingTop = ''; v.style.height = ''; }
+  }
+  function tvKonumla() {
+    var main = document.getElementById('pano'), kap = document.getElementById('kartlar'), tv = document.getElementById('tvkart');
+    var video = tv && tv.querySelector('.tv');
+    if (!tv || !video || !kap) return;
+    tv.classList.remove('buyuk');   // ölçüm her zaman normal yerinde yapılır
+    tvSifirla();
+    if (!TV_PANODA) {
+      // TV panoda yer kaplamaz: kapalıyken görünmez (yayın arkada sessizce sürer), açılınca ekranın önüne gelir
+      Array.prototype.forEach.call(kap.querySelectorAll('.ayrac'), function (a) { a.style.marginRight = ''; });
+      tv.classList.toggle('gizli', !tvBuyuk);
+      if (tvBuyuk) buyukUygula();
+      return 99;
+    }
+    var alan = kutu(kap, main);
+    var kolonlar = kap.querySelectorAll('.kolon');
+    var kolonG = kolonlar.length ? kolonlar[0].offsetWidth : alan.r - alan.x;
+    var araX = kolonlar.length > 1 ? kutu(kolonlar[1], main).x - kutu(kolonlar[0], main).r : 20;
+    var kartEl = kap.querySelectorAll('.kart');
+    var araY = kartEl.length ? parseFloat(getComputedStyle(kartEl[0]).marginBottom) || 15 : 15;
+    var kartlar = Array.prototype.map.call(kartEl, function (k) { return kutu(k, main); });
+    // Kutunun video dışındaki payı (başlık + iç boşluk)
+    tv.style.width = kolonG + 'px';
+    var ekY = tv.offsetHeight - video.offsetHeight, ekX = tv.offsetWidth - video.offsetWidth;
+    var R = alan.r, B = alan.b - araY * 0.3, enGenis = R - alan.x;
+    var en = null;
+    for (var w = kolonG; w <= enGenis + 0.5; w += kolonG / 12) {
+      var x0 = R - w, ust = alan.y;
+      kartlar.forEach(function (k) { if (k.r > x0 - araX * 0.5 && k.b + araY > ust) ust = k.b + araY; });
+      var vw = w - ekX, vh = vw * 9 / 16;
+      if (vh + ekY > B - ust) { vh = B - ust - ekY; vw = vh * 16 / 9; }
+      if (vh <= 0) continue;
+      if (!en || vw * vh > en.vw * en.vh + 1) en = { vw: vw, vh: vh, ust: ust };
+    }
+    if (!en) en = { vw: kolonG - ekX, vh: (kolonG - ekX) * 9 / 16, ust: B - (kolonG - ekX) * 9 / 16 - ekY };
+    var gen = en.vw + ekX, boy = en.vh + ekY, oran = en.vw / (kolonG - ekX);
+    TV_EK = { x: ekX, y: ekY };
+    video.style.paddingTop = '0';
+    video.style.height = en.vh + 'px';
+    tv.style.width = gen + 'px';
+    tv.style.left = (R - gen) + 'px';
+    // Üstündeki son kartın hemen altına oturur; artan boşluk altta kalır
+    var ty = Math.max(en.ust, alan.y);
+    tv.style.top = ty + 'px';
+    // Ayırıcı çizgi TV hizasındaysa TV'den önce biter
+    Array.prototype.forEach.call(kap.querySelectorAll('.ayrac'), function (a) {
+      a.style.marginRight = '';
+      var k = kutu(a, main);
+      if (k.b > ty - araY && k.y < ty + boy) a.style.marginRight = (gen + araX) + 'px';
+    });
+    if (tvBuyuk) buyukUygula();
+    return oran;   // 1 = bir sütun genişliğinde TV
+  }
+
+  // --- Harita penceresi (Leaflet + CARTO koyu harita; ilk açılışta yüklenir) ---
+  var YERLER = {   // ilçe → yaklaşık koordinat
+    aosb: [38.497, 27.03], aliaga: [38.800, 26.972], menemen: [38.607, 27.069], kemalpasa: [38.427, 27.417], cigli: [38.495, 27.07],
+    tire: [38.089, 27.735], urla: [38.323, 26.765], torbali: [38.155, 27.36], bornova: [38.47, 27.22], bayrakli: [38.462, 27.165],
+    karsiyaka: [38.46, 27.11], konak: [38.418, 27.129], buca: [38.388, 27.175], gaziemir: [38.32, 27.13], menderes: [38.25, 27.13],
+    seferihisar: [38.197, 26.838], cesme: [38.323, 26.305], foca: [38.67, 26.757], dikili: [39.071, 26.889], bergama: [39.12, 27.18],
+    kinik: [39.087, 27.383], odemis: [38.228, 27.97], bayindir: [38.218, 27.648], selcuk: [37.95, 27.37], kiraz: [38.23, 28.2],
+    beydag: [38.085, 28.21], karaburun: [38.637, 26.512], narlidere: [38.393, 26.993], balcova: [38.389, 27.04],
+    guzelbahce: [38.37, 26.89], karabaglar: [38.37, 27.11], manisa: [38.614, 27.43], turgutlu: [38.5, 27.7], izmir: [38.42, 27.14]
+  };
+  var OFIS = [38.462, 27.165];   // Bayraklı
+  function yerBul(konum) {
+    var parcalar = String(konum || '').split(',');
+    for (var i = 0; i < parcalar.length; i++) { var k = adNorm(parcalar[i]); if (YERLER[k] && k !== 'izmir') return YERLER[k]; }
+    return null;
+  }
+  var harita = null, haritaKatman = null, haritaAcik = false, leafletYukleniyor = false;
+  function leafletYukle(sonra) {
+    if (window.L) return sonra();
+    if (leafletYukleniyor) return;
+    leafletYukleniyor = true;
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(c);
+    var k = document.createElement('script'); k.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    k.onload = function () { leafletYukleniyor = false; sonra(); };
+    k.onerror = function () { leafletYukleniyor = false; document.getElementById('haritaNot').textContent = 'Harita yüklenemedi (internet bağlantısı?)'; };
+    document.head.appendChild(k);
+  }
+  function haritaCiz() {
+    if (!window.L) return;
+    if (!harita) {
+      harita = L.map('harita', { zoomControl: false, attributionControl: true, keyboard: false, dragging: false,
+        scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, tap: false, zoomSnap: 0.1 });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 14, className: 'koyu-harita', attribution: '© OpenStreetMap katkıcıları' }).addTo(harita);
+      haritaKatman = L.layerGroup().addTo(harita);
+    }
+    harita.invalidateSize();
+    haritaKatman.clearLayers();
+    var noktalar = [OFIS], bilinmeyen = [], yigin = {};
+    function isaret(yer, sinif, ad) {
+      var anahtar = yer.join(','); var kay = (yigin[anahtar] = (yigin[anahtar] || 0) + 1) - 1;   // aynı ilçedekiler alt alta
+      L.marker(yer, { interactive: false, icon: L.divIcon({ className: '', iconSize: null,
+        html: '<div class="pin ' + sinif + '" style="margin-top:' + (kay * 2.6) + 'vw"><i></i><span>' + kacis(ad) + '</span></div>' }) }).addTo(haritaKatman);
+    }
+    HARITA_PROJELER.forEach(function (p) {
+      var yer = yerBul(p.yer);
+      if (!yer) { bilinmeyen.push(p.ad); return; }
+      noktalar.push(yer); isaret(yer, p.durum, p.ad);
+    });
+    isaret(OFIS, 'ofis', 'ENART');
+    // Projelere yakın: kenarda yalnızca etiketlere yetecek kadar pay (etiketler noktanın sağında)
+    harita.fitBounds(L.latLngBounds(noktalar), { maxZoom: 12, paddingTopLeft: [30, 30], paddingBottomRight: [Math.round(window.innerWidth * 0.12), Math.round(window.innerWidth * 0.05)] });
+    document.getElementById('haritaNot').textContent = bilinmeyen.length ?
+      'Konumu web sitesinde olmayan: ' + bilinmeyen.join(', ') : '';
+  }
+  var haritaZamani = null;
+  function haritaAc(ac) {
+    haritaAcik = ac;
+    clearTimeout(haritaZamani);
+    if (ac) haritaZamani = setTimeout(function () { haritaAc(false); }, 60000);   // unutulursa 1 dakikada kendiliğinden kapanır
+    if (ac && tvBuyuk) tvBuyut(false);
+    document.body.classList.toggle('harita-acik', ac);
+    document.getElementById('haritaDugme').classList.toggle('acik', ac);
+    if (ac) leafletYukle(haritaCiz);
+  }
+  document.getElementById('haritaDugme').addEventListener('click', function (e) { e.stopPropagation(); haritaAc(!haritaAcik); });
+  document.getElementById('tvperde').addEventListener('click', function () { if (haritaAcik) haritaAc(false); });
+  document.getElementById('haritaPencere').addEventListener('click', function (e) { e.stopPropagation(); haritaAc(false); });
+
+  // --- Alt satır: renk açıklamaları ↔ referans bandı (kayan yazı) ---
+  function kisaAd(t) {
+    t = String(t || '').replace(/\s+(Aliağa|Kemalpaşa|Torbalı|Manisa)?\s*Tesisi$/i, '');
+    var kes = t.search(/\s(San\.|Sanayi|Tic\.|Ticaret|A\.Ş\.?|Ltd\.?|Şti\.?|İnş\.|İnşaat)(\s|$)/);
+    return (kes > 0 ? t.slice(0, kes) : t).trim();
+  }
+  // Referanslar sayfasındaki logolar: her biri beyaz bir kutucukta (logolar açık zemine göre hazırlanmış)
+  function bantLogolari() {
+    return SITE_REF.logolar.map(function (l) {
+      return '<span class="logo-kutu"><img src="https://enartyapi.com' + kacis(l.src) + '" alt="' + kacis(l.name) + '" loading="eager"></span>';
+    }).join('');
+  }
+  function bantMetni() {
+    var devam = HARITA_PROJELER.length;
+    var h = '<em>◆</em><b>' + devam + '</b> devam eden proje';
+    if (SITE_REF) {
+      h += '<em>◆</em><b>' + SITE_REF.sayi + '</b> tamamlanmış proje<em>◆</em>Referanslarımız: ';
+      h += SITE_REF.adlar.slice(0, 30).map(function (a) { return kacis(kisaAd(a)); }).join(' <em>·</em> ');
+    }
+    return h;
+  }
+  var altSatir = document.querySelector('footer'), kontrolZamani = null, bantIcerik = '';
+  function bantDoldur() {
+    var h = SITE_REF && SITE_REF.logolar && SITE_REF.logolar.length ? bantLogolari() : (SITE_REF ? bantMetni() + '<em>◆</em>' : '');
+    if (h === bantIcerik) return;
+    bantIcerik = h;
+    // Aynı içerik iki kez yan yana: biri bitince öteki devralır, bant kesintisiz döner
+    document.getElementById('bantYazi').innerHTML = h ? '<span class="kopya">' + h + '</span><span class="kopya">' + h + '</span>' : '';
+  }
+  function logoModu() {
+    kontrolZamani = null;
+    if (!bantIcerik) { altSatir.classList.remove('logo-modu'); return; }   // logolar gelmediyse düğmeler görünür kalır
+    altSatir.classList.add('logo-modu');
+  }
+  // Tuşa basılınca/fare kıpırdayınca düğmeler ve renk açıklamaları görünür; 5 sn dokunulmazsa logolar geri gelir
+  function kontrolGoster() {
+    altSatir.classList.remove('logo-modu');
+    clearTimeout(kontrolZamani);
+    kontrolZamani = setTimeout(logoModu, 5000);
+  }
+  (function () {
+    var yazi = document.getElementById('bantYazi'), x = 0, onceki = null;
+    function adim(t) {
+      if (altSatir.classList.contains('logo-modu') && yazi.firstChild) {
+        var tek = yazi.firstChild.offsetWidth;
+        if (onceki !== null && tek) { x -= (t - onceki) / 1000 * window.innerWidth * 0.06; if (-x >= tek) x += tek; }
+        yazi.style.transform = 'translateX(' + Math.round(x) + 'px)';
+      }
+      onceki = t;
+      requestAnimationFrame(adim);
+    }
+    requestAnimationFrame(adim);
+    bantDoldur(); logoModu();
+    setInterval(function () { bantDoldur(); if (!kontrolZamani) logoModu(); }, 5000);
+    // Fare: kıpırdamak logoları durdurmaz, yalnızca tıklama düğmeleri gösterir.
+    // Düğmeler görünürken fare alt satırın üstünde gezerse süre uzar (düğmeye giderken kaybolmasın).
+    document.addEventListener('mousedown', kontrolGoster, { passive: true });
+    altSatir.addEventListener('mousemove', function () { if (!altSatir.classList.contains('logo-modu')) kontrolGoster(); }, { passive: true });
+  })();
+
+  // --- NTV açılır pencere ---
+  var TV_PANODA = false;   // true yapılırsa TV yine panonun sağ altında küçük olarak durur
+  var tvBuyuk = false, TV_EK = { x: 0, y: 0 };
+  function buyukUygula() {
+    var main = document.getElementById('pano'), tv = document.getElementById('tvkart');
+    var video = tv.querySelector('.tv');
+    var z = parseFloat(main.style.zoom) || 1;            // pano küçültülmüşse ölçüler ona göre çevrilir
+    var W = window.innerWidth / z, H = window.innerHeight / z;
+    var cs = getComputedStyle(tv);
+    TV_EK = { x: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth),
+              y: parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) };
+    var vw = Math.min(W * 0.94 - TV_EK.x, (H * 0.94 - TV_EK.y) * 16 / 9), vh = vw * 9 / 16;
+    tv.classList.add('buyuk');
+    video.style.paddingTop = '0';
+    video.style.height = vh + 'px';
+    tv.style.width = (vw + TV_EK.x) + 'px';
+    tv.style.left = ((W - vw - TV_EK.x) / 2) + 'px';
+    tv.style.top = ((H - vh - TV_EK.y) / 2) + 'px';
+  }
+  function tvBuyut(ac) {
+    if (ac && haritaAcik) haritaAc(false);
+    tvBuyuk = ac;
+    document.body.classList.toggle('tv-acik', ac);
+    var td = document.getElementById('ntvses');
+    if (td) { td.classList.toggle('acik', ac); td.textContent = ac ? '✕ NTV' : '📺 NTV'; }
+    tvKonumla();   // kapanınca eski yerine döner; iframe DOM'da yer değiştirmez, yayın kesilmez
+  }
+  // NTV tek düğme: açınca yayın büyük pencerede sesli açılır (radyo susar), kapatınca ses kapanır ve önceki radyo geri gelir
+  var ntvOncekiKanal = -1;
+  function ntvAc(ac) {
+    if (ac) { ntvOncekiKanal = calanKanal; tvBuyut(true); ntvSesi(true); }
+    else {
+      tvBuyut(false);
+      if (ntvSesAcik) ntvSesi(false);
+      if (ntvOncekiKanal >= 0 && calanKanal < 0) kanalaBas(ntvOncekiKanal);
+      ntvOncekiKanal = -1;
+    }
+  }
+  document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
+  document.getElementById('tvperde').addEventListener('click', function () { if (tvBuyuk) ntvAc(false); });
+  window.addEventListener('resize', function () {
+    var t = telefonMu();
+    if (t === TELEFON && TELEFON && window.innerWidth === SON_GENISLIK) return;   // kaydırırken adres çubuğu: kartlar yerinde kalsın
+    TELEFON = t; SON_GENISLIK = window.innerWidth;
+    document.documentElement.classList.toggle('telefon', TELEFON);
+    var ntvF = document.getElementById('ntv');   // telefondan geniş ekrana geçildiyse NTV yayını geri gelsin
+    if (!TELEFON && ntvF && !ntvF.getAttribute('src') && ntvF.dataset.src) ntvF.src = ntvF.dataset.src;
+    yerlestir(); olcekle(); tvKonumla();
+  });
+  // Başlık (kurlar) ya da alt şerit yükseklik değiştirirse, sekme yeniden öne gelirse pano yeniden sığdırılır
+  (function () {
+    var sonBoy = '', bekliyor = false;
+    function denetle() {
+      bekliyor = false;
+      var m = document.getElementById('pano');
+      var b = m ? m.clientWidth + 'x' + m.clientHeight : '';
+      if (b === sonBoy) return;
+      sonBoy = b;
+      if (SON_SATIRLAR) { olcekle(); tvKonumla(); }
+    }
+    function sonra() { if (!bekliyor) { bekliyor = true; requestAnimationFrame(denetle); } }
+    if (window.ResizeObserver) new ResizeObserver(sonra).observe(document.getElementById('pano'));
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { sonBoy = ''; sonra(); } });
+    window.addEventListener('pageshow', function () { sonBoy = ''; sonra(); });
+    window.addEventListener('orientationchange', function () { sonBoy = ''; setTimeout(sonra, 300); });
+    // Güvenlik ağı: yarım dakikada bir yeniden ölçülür (yazı tipi geç yüklendiyse vb.)
+    setInterval(function () { if (SON_SATIRLAR && !document.hidden) { olcekle(); tvKonumla(); } }, 30000);
+  })();
+
+  function tasiyor(main) {
+    if (main.scrollWidth > main.clientWidth + 2 || main.scrollHeight > main.clientHeight + 2) return true;
+    // Bir kart iki sütuna bölündüyse ya da alt kenarı panonun dışına çıktıysa da sığmıyor demektir
+    var alt = main.getBoundingClientRect().bottom + 2;
+    var kartlar = main.querySelectorAll('.kart:not(.tv-kart)');
+    for (var i = 0; i < kartlar.length; i++) {
+      var r = kartlar[i].getClientRects();
+      if (r.length > 1) return true;
+      if (r.length && r[0].bottom > alt) return true;
+    }
+    return false;
+  }
+
+  // Kartlar sığana ve TV için en az ~bir sütun genişliğinde boş yer kalana kadar pano küçültülür
+  var TV_EN_AZ = 0.85;
+  var PANO_EN_BUYUK = 1.4;   // kartlar az olunca pano en fazla %140'a kadar büyür
+
+  // Ölçekleme: kartlar "transform: scale" ile büyütülür/küçültülür.
+  // Eskiden CSS "zoom" kullanılıyordu; iPad Safari'de zoom altında yapılan ölçümler yanlış çıktığı için
+  // son satırlar alt şeridin altında kalıyordu. Burada ölçümler hep ölçeksiz (offsetHeight/scrollWidth) yapılır,
+  // bu yüzden her tarayıcıda aynı sonucu verir.
+  function olcekle() {
+    if (TV_PANODA) return olcekleZoom();   // TV panoda küçük kutu olarak duracaksa eski yöntem
+    var main = document.getElementById('pano'), kap = document.getElementById('kartlar');
+    if (!main || !kap) return;
+    main.style.zoom = '';
+    if (TELEFON) return olcekleTelefon(main, kap);
+    main.style.removeProperty('height');
+    var cs = getComputedStyle(main);
+    var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (W <= 0 || H <= 0) return;
+    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.height = 'auto'; kap.style.setProperty('--ek', '0px');
+    // s ölçeğinde: kutunun ölçeksiz genişliği W/s olur; doğal yüksekliği ölçülür
+    function boyu(s) { kap.style.width = (W / s) + 'px'; return kap.offsetHeight; }
+    function yanaTasiyor() {
+      var kartlar = kap.querySelectorAll('.kart');
+      for (var i = 0; i < kartlar.length; i++) if (kartlar[i].scrollWidth > kartlar[i].clientWidth + 1) return true;
+      var sollar = kap.querySelectorAll('.satir .sol');   // iş adı rozetin altına giriyor mu
+      for (var j = 0; j < sollar.length; j++) if (sollar[j].scrollWidth > sollar[j].clientWidth + 1) return true;
+      return false;
+    }
+    // Yükseklik genişliğe pek bağlı değil (yazılar vw ile); birkaç adımda doğru ölçeğe oturur
+    var s = PANO_EN_BUYUK;
+    for (var i = 0; i < 4; i++) {
+      var yeni = Math.min(PANO_EN_BUYUK, H / boyu(s));
+      if (Math.abs(yeni - s) < 0.005) { s = yeni; break; }
+      s = yeni;
+    }
+    s = Math.floor(s * 100) / 100;
+    // Son kontrol: alta ya da yana taşıyorsa biraz daha küçült (küçük bir pay bırakılır)
+    while (s > 0.4 && (boyu(s) * s > H - 2 || yanaTasiyor())) s = Math.round((s - 0.02) * 100) / 100;
+    // Yazılar genişlik yüzünden daha fazla büyüyemediyse altta boşluk kalır: satır aralıkları açılarak doldurulur
+    var hedef = H / s - 3;
+    if (boyu(s) < hedef - 6) {
+      var alt = 0, ust = window.innerWidth * 0.015;   // satır başına en çok ~1,5vw ek boşluk
+      for (var k = 0; k < 12; k++) {
+        var orta = (alt + ust) / 2;
+        kap.style.setProperty('--ek', orta + 'px');
+        if (kap.offsetHeight <= hedef) alt = orta; else ust = orta;
+      }
+      kap.style.setProperty('--ek', alt + 'px');
+    }
+    kap.style.width = (W / s) + 'px';
+    kap.style.height = (H / s) + 'px';   // ölçeklenince panonun tamamını kaplar
+    kap.style.transformOrigin = '0 0';
+    kap.style.transform = 'scale(' + s + ')';
+    OLCEK = s;
+  }
+  var OLCEK = 1;
+
+  // Telefon: kartlar TV'deki bir sütun gibi çizilir, yazı ~18 piksel olacak kadar büyütülür;
+  // ekrana sığdırılmaz, sayfa aşağı kaydırılır. Yükseklik ölçeksiz ölçülür (iPhone Safari'de de doğru).
+  function olcekleTelefon(main, kap) {
+    var cs = getComputedStyle(main);
+    var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (W <= 0) return;
+    var s = Math.max(1, Math.min(3.4, 18 / (window.innerWidth * 0.0149)));
+    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.setProperty('--ek', '0px');
+    kap.style.width = (W / s) + 'px'; kap.style.height = 'auto';
+    var h = kap.offsetHeight;
+    kap.style.transformOrigin = '0 0';
+    kap.style.transform = 'scale(' + s + ')';
+    main.style.setProperty('height', Math.ceil(h * s + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) + 'px', 'important');
+    OLCEK = s;
+  }
+
+  function olcekleZoom() {
+    var main = document.getElementById('pano');
+    // Yer varsa yazılar büyür: en büyük boyuttan başlanır, sığana kadar küçültülür
+    var z = PANO_EN_BUYUK;
+    main.style.zoom = z.toFixed(2);
+    var tv = document.getElementById('tvkart');
+    var kontrol = function () {
+      if (tv) { tv.style.top = '0px'; tv.style.left = '0px'; }   // TV'nin eski yeri ölçümü bozmasın
+      return tasiyor(main) || tvKonumla() < TV_EN_AZ;
+    };
+    while (z > 0.5 && kontrol()) {
+      z -= 0.05;
+      main.style.zoom = z.toFixed(2);
+    }
+  }
+
+  // Veriler Google E-Tablolar'daki "Proje Panosu" tablosundan, Apps Script üzerinden gelir
+  var VERI_ADRESI = 'https://script.google.com/macros/s/AKfycbwCP40AmS-89pzXfDKwGVaJaZLNJchX0Cl5l7qvyS2BOLSekTdWXDECUEHJWVrlkoppPQ/exec';
+
+  function hataGoster() {
+    document.getElementById('hata').textContent = 'Bağlantı sorunu, tekrar denenecek ·';
+  }
+
+  var SEMBOLLER = { USD: '$', EUR: '€', GBP: '£', CHF: '₣', JPY: '¥' };
+  // Döviz simgeleri: altın külçesiyle aynı tarzda, renkli madeni para
+  var PARA_RENK = { USD: ['#2f8f5b', '#4fc27f', '#d9ffe8'], EUR: ['#2f5fb5', '#5b8fe6', '#e3edff'], GBP: ['#7a3fb0', '#a874dc', '#f1e6ff'] };
+  function paraSimge(kod) {
+    var r = PARA_RENK[kod] || ['#3d5480', '#5a76a8', '#e8eefb'];
+    return '<svg class="para" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="' + r[0] + '"/>' +
+      '<circle cx="20" cy="20" r="15.5" fill="' + r[1] + '"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="' + r[2] + '" stroke-opacity=".35" stroke-width="1.2"/>' +
+      '<text x="20" y="27" text-anchor="middle" font-size="20" font-weight="800" font-family="Arial, sans-serif" fill="' + r[2] + '">' + (SEMBOLLER[kod] || '') + '</text></svg>';
+  }
+  var ALTIN_SIMGE = '<svg class="kulce" viewBox="0 0 64 40" aria-hidden="true"><path d="M14 4h36l12 32H2z" fill="#f5c451"/><path d="M14 4h36l-4 8H18z" fill="#ffe08a"/><path d="M2 36l12-32 4 8-8 24z" fill="#d9a531"/><path d="M62 36L50 4l-4 8 8 24z" fill="#c9952a"/></svg>';
+
+  // Panoda yalnızca dolar ve euro gösterilir (TCMB + anlık)
+  var GOSTERILEN = ['USD', 'EUR'];
+  var SON_KUR = null, SON_ANLIK = null;
+
+  function sayi(v) {
+    // "51,4237" ya da "6.068,55" biçimindeki metni sayıya çevirir
+    if (typeof v === 'number') return v;
+    var n = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? null : n;
+  }
+  function ikiHane(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dortHane(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
+
+  function kurCiz(kur) {
+    if (kur !== undefined) SON_KUR = kur;
+    kur = SON_KUR;
+    var kutu = document.getElementById('kur');
+    var tcmb = {};
+    ((kur && kur.dovizler) || []).forEach(function (d) { tcmb[d.kod] = d; });
+    var anlik = SON_ANLIK || {};
+    var kodlar = GOSTERILEN.filter(function (k) { return tcmb[k] || anlik[k]; });
+    if (!kodlar.length) { kutu.innerHTML = ''; return; }
+    kutu.innerHTML = kodlar.map(function (kod) {
+      // Büyük rakam: anlık (serbest piyasa) satış. Altındaki küçük satır: TCMB döviz satış.
+      var t = tcmb[kod] && !isNaN(Number(tcmb[kod].satis)) ? Number(tcmb[kod].satis) : null;
+      var a = anlik[kod] && anlik[kod].satis !== null ? anlik[kod] : null;
+      var buyuk = a ? a.satis : t;   // anlık gelmezse büyük rakamda TCMB gösterilir
+      var degisim = '';
+      if (a && a.degisim) {
+        var yon = a.degisim.indexOf('-') >= 0 ? 'asagi' : 'yukari';
+        degisim = '<span class="yuzde ' + yon + '">' + kacis(a.degisim) + '</span>';
+      }
+      var buyukYazi = buyuk === null ? '—' : (a ? ikiHane(buyuk) : dortHane(buyuk)) + ' ₺';
+      var tcmbSatir = (a && t !== null) ? '<span class="anlik"><em>TCMB</em>' + dortHane(t) + ' ₺</span>' : '';
+      return '<div class="doviz"><b>' + paraSimge(kod) + buyukYazi + degisim + '</b>' + tcmbSatir + '</div>';
+    }).join('') + '<div class="kaynak">' + (SON_ANLIK && SON_ANLIK.saat ? 'Anlık ' + kacis(SON_ANLIK.saat) + '<br>' : '') +
+      'TCMB ' + kacis((kur && kur.tarih) || '') + '</div>';
+  }
+
+  // Anlık kur: Truncgil Finans (serbest piyasa satış), dakikada bir okunur
+  var ANLIK_ADRESI = 'https://finans.truncgil.com/today.json';
+  function anlikKuruAl() {
+    if (window.ORNEK_VERI) { SON_ANLIK = window.ORNEK_ANLIK || null; kurCiz(); return; }
+    fetch(ANLIK_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (v) {
+        var yeni = {};
+        GOSTERILEN.forEach(function (k) {
+          if (v[k]) yeni[k] = { satis: sayi(v[k]['Satış']), degisim: v[k]['Değişim'] || '' };
+        });
+        var saat = String(v.Update_Date || '').split(' ')[1] || '';
+        yeni.saat = saat.slice(0, 5);
+        SON_ANLIK = yeni;
+        kurCiz();
+      })
+      .catch(function () { /* anlık kur gelmezse TCMB değerleri gösterilmeye devam eder */ });
+  }
+
+  function altinCiz(altin) {
+    var kutu = document.getElementById('altin');
+    if (!altin || !altin.satis) { kutu.innerHTML = ''; return; }
+    var deger = Number(altin.satis).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var d = altin.degisim || '';
+    var yuzde = d ? '<span class="yuzde ' + (d.indexOf('-') >= 0 ? 'asagi' : 'yukari') + '">' + kacis(d) + '</span>' : '';
+    // Dövizlerle aynı düzen: simge + büyük rakam + sağ üstte yüzde, altta küçük satır
+    kutu.innerHTML = '<b>' + ALTIN_SIMGE + deger + ' ₺' + yuzde + '</b><span class="anlik"><em>GRAM ALTIN</em></span>';
+  }
+
+  function veriyiAl() {
+    if (window.ORNEK_VERI) { KISILER = window.ORNEK_KISILER || {}; ciz(window.ORNEK_VERI); kurCiz(window.ORNEK_KUR); altinCiz(window.ORNEK_ALTIN); return; }
+    fetch(VERI_ADRESI + '?t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (c) { if (!c.ok) throw new Error(c.status); return c.json(); })
+      .then(function (veri) { KISILER = veri.kisiler || {}; ciz(veri.satirlar || []); kurCiz(veri.kur); altinCiz(veri.altin); })
+      .catch(hataGoster);
+  }
+
+  saatiGuncelle();
+  setInterval(saatiGuncelle, 15000);
+  veriyiAl();
+  setInterval(veriyiAl, 2 * 60 * 1000);
+  sahayiAl();
+  setInterval(sahayiAl, 2 * 60 * 1000);          // kişi sayıları 2 dakikada bir okunur
+  siteyiAl();
+  setInterval(siteyiAl, 2 * 60 * 1000);          // site listesi 2 dakikada bir okunur          // tablo 2 dakikada bir okunur
+  anlikKuruAl();
+  setInterval(anlikKuruAl, 60 * 1000);           // anlık kur dakikada bir okunur
+  setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now() + gorunumEki()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
+
+  // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
+  var SURUM = '73';
+  setInterval(function () {
+    fetch('surum-yok.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (c) { return c.ok ? c.text() : SURUM; })
+      .then(function (s) {
+        s = s.trim();
+        // Önbellekteki eski sayfa gelmesin diye adrese sürüm numarası eklenerek açılır
+        if (s && s !== SURUM) location.replace(location.pathname + '?surum=' + encodeURIComponent(s) + gorunumEki());
+      })
+      .catch(function () {});
+  }, 2 * 60 * 1000);
+
+  // İmleç hareket etmeyince kaybolur, kıpırdayınca geri gelir
+  (function () {
+    var z = null;
+    function gizle() { document.body.classList.add('imlecsiz'); }
+    function goster() { document.body.classList.remove('imlecsiz'); clearTimeout(z); z = setTimeout(gizle, 3000); }
+    ['mousemove', 'mousedown', 'wheel'].forEach(function (o) { document.addEventListener(o, goster, { passive: true }); });
+    document.addEventListener('keydown', gizle);   // kumanda okları ve OK imleci gizler
+    goster();
+    // Bir yazı seçili kaldıysa (beyaz tutamaç) temizle
+    function secimiTemizle() { try { var s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); } catch (e) {} }
+    ['selectstart', 'contextmenu'].forEach(function (o) { document.addEventListener(o, function (e) { e.preventDefault(); }); });
+    document.addEventListener('selectionchange', secimiTemizle);
+    setInterval(secimiTemizle, 5000);
+  })();
+
+  // --- Radyo: iki kanal, oynat / durdur / kanal değiştir ---
+  var KANALLAR = [
+    { ad: 'Fenomen Türk', adres: 'https://live.radyofenomen.com/fenomenturk/abr/fenomenturk/256/chunks.m3u8', hls: true },
+    { ad: 'Joy FM', adres: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_FM.mp3', hls: false },
+    { ad: 'Power FM', adres: 'https://live.powerapp.com.tr/powerfmadver/abr/playlist.m3u8', hls: true }
+  ];
+  var radyoSes = null, radyoHls = null, calanKanal = -1, sonKanal = 0;
+  var hlsHazir = false, hlsBekleyen = null;
+
+  // Son çalan kaynak tarayıcıda saklanır; sayfa yenilenince (güncelleme) oradan devam edilir.
+  // Değerler: 'radyo:0' / 'radyo:1' / 'radyo:2' / 'ntv' / '' (sessiz)
+  function sonSesiKaydet(d) { try { localStorage.setItem('panoSes', d); } catch (e) {} }
+  function sonSesiOku() { try { return localStorage.getItem('panoSes') || ''; } catch (e) { return ''; } }
+  var radyoDugmeleri = Array.prototype.slice.call(document.querySelectorAll('.radyo'));
+
+  // hls.js yardımcı kütüphanesi baştan yüklenir; tuşa basıldığı anda hazır olsun
+  (function () {
+    var k = document.createElement('script');
+    k.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+    k.onload = k.onerror = function () { hlsHazir = true; if (hlsBekleyen) { var f = hlsBekleyen; hlsBekleyen = null; f(); } };
+    document.head.appendChild(k);
+  })();
+
+  function dugmeleriGuncelle(kanal, yazi) {
+    radyoDugmeleri.forEach(function (d, i) {
+      var bu = i === kanal;
+      d.classList.toggle('caliyor', bu && !yazi);
+      d.classList.toggle('hata', bu && !!yazi && yazi.charAt(0) === '⚠');
+      d.textContent = bu && yazi ? yazi : (bu && calanKanal === i ? '❚❚ ' + KANALLAR[i].ad : '▶ ' + KANALLAR[i].ad);
+    });
+  }
+
+  function radyoBaslat(kanal) {
+    var k = KANALLAR[kanal];
+    calanKanal = kanal; sonKanal = kanal;
+    radyoSes = document.createElement('audio');
+    radyoSes.preload = 'auto';
+    document.body.appendChild(radyoSes);
+    radyoSes.addEventListener('playing', function () { tekrarSayisi = 0; dugmeleriGuncelle(calanKanal); });
+    radyoSes.addEventListener('error', function () {
+      var kod = radyoSes && radyoSes.error ? radyoSes.error.code : '?';
+      var onceki = radyoSes && radyoSes.dataset.yedek ? radyoSes.dataset.yedek + ' / ' : '';
+      radyoHata(onceki + 'oynatıcı ' + kod);
+    });
+    dugmeleriGuncelle(kanal, '… Bağlanıyor');
+
+    if (k.hls && window.Hls && Hls.isSupported()) {
+      radyoHls = new Hls({ liveSyncDurationCount: 3 });
+      radyoHls.on(Hls.Events.ERROR, function (e, d) {
+        if (!d.fatal) return;
+        var kod = d.response && d.response.code !== undefined ? ' ' + d.response.code : '';
+        // hls.js yayına ulaşamazsa tarayıcının kendi oynatıcısını dene
+        if (radyoSes && !radyoSes.dataset.yedek && radyoSes.canPlayType('application/vnd.apple.mpegurl')) {
+          radyoSes.dataset.yedek = d.details + kod;
+          radyoHls.destroy(); radyoHls = null;
+          radyoSes.src = k.adres;
+          var p2 = radyoSes.play();
+          if (p2 && p2.catch) p2.catch(function (h) {
+            if (radyoSes) radyoHata(d.details + kod + ' / ' + (h && h.name || 'hata'));
+          });
+          return;
+        }
+        radyoHata(d.details + kod);
+      });
+      radyoHls.loadSource(k.adres);
+      radyoHls.attachMedia(radyoSes);
+    } else {
+      radyoSes.src = k.adres;   // MP3 yayınlar ve hls.js olmayan durumlar
+    }
+    // play() tuşa basıldığı anda çağrılmalı; yoksa tarayıcı "otomatik oynatma" sayıp engeller
+    var p = radyoSes.play();
+    if (p && p.catch) p.catch(function (h) {
+      if (h && h.name === 'AbortError') return;   // yedek oynatıcıya geçerken olur, hata değil
+      if (h && h.name === 'NotAllowedError' && radyoSes) {
+        // Tarayıcı sesi kendiliğinden başlatmaya izin vermedi: düğmeye basınca devam eder
+        var kn = calanKanal; radyoDurdur('▶ Devam: ' + KANALLAR[kn].ad);
+        sonSesiKaydet('radyo:' + kn); sonKanal = kn;
+        if (radyoDugmeleri[kn]) radyoDugmeleri[kn].focus();
+        return;
+      }
+      if (radyoSes) radyoHata(h && h.name || 'hata');
+    });
+  }
+
+  // Yayın kesilirse/bağlanamazsa: düğmede kısa uyarı, ve kanal açık bırakıldıysa kendiliğinden yeniden dene
+  // (5 sn, 10 sn, 20 sn ... en çok 2 dakikada bir)
+  var tekrarSayisi = 0, tekrarZamani = null;
+  function radyoHata(ayrinti) {
+    var kanal = calanKanal;
+    if (kanal < 0) return;
+    radyoDurdur('⚠ ' + KANALLAR[kanal].ad);
+    if (radyoDugmeleri[kanal]) radyoDugmeleri[kanal].title = 'Bağlanamadı: ' + ayrinti + ' — yeniden deneniyor';
+    clearTimeout(tekrarZamani);
+    if (sonSesiOku() !== 'radyo:' + kanal) return;
+    var bekle = Math.min(120, 5 * Math.pow(2, tekrarSayisi++)) * 1000;
+    tekrarZamani = setTimeout(function () {
+      if (calanKanal < 0 && !tvBuyuk && sonSesiOku() === 'radyo:' + kanal) radyoBaslat(kanal);
+    }, bekle);
+  }
+
+  function radyoDurdur(yazi) {
+    var kanal = calanKanal;
+    if (radyoHls) { radyoHls.destroy(); radyoHls = null; }
+    if (radyoSes) { radyoSes.pause(); radyoSes.removeAttribute('src'); radyoSes.load(); radyoSes.remove(); radyoSes = null; }
+    calanKanal = -1;
+    dugmeleriGuncelle(kanal, yazi);
+  }
+
+  // Bir kanala basınca: o kanal çalıyorsa durur, değilse (diğerini durdurup) o kanal başlar
+  function kanalaBas(kanal) {
+    clearTimeout(tekrarZamani); tekrarSayisi = 0;
+    if (calanKanal === kanal) { radyoDurdur(); sonSesiKaydet(''); return; }
+    if (ntvSesAcik) ntvSesi(false);   // radyo açılınca TV sesi kapanır
+    if (radyoSes) radyoDurdur();
+    sonSesiKaydet('radyo:' + kanal);
+    radyoBaslat(kanal);
+  }
+
+
+  // --- NTV sesi: yayın sessiz başlar (tarayıcı kuralı); düğmeyle ses açılır/kapanır ---
+  var ntvSesDugme = document.getElementById('ntvses');
+  var ntvSesAcik = false;
+  function ntvKomut(func, args) {
+    var f = document.getElementById('ntv');
+    if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
+  }
+  function ntvSesi(ac) {
+    ntvSesAcik = ac;
+    if (ac) { if (radyoSes) radyoDurdur(); ntvKomut('unMute'); ntvKomut('setVolume', [100]); ntvKomut('playVideo'); }
+    else ntvKomut('mute');
+  }
+  ntvSesDugme.addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
+
+  // Sayfa açılınca en son çalan kaynaktan devam et
+  (function () {
+    var son = TELEFON ? '' : sonSesiOku();   // telefonda radyo kendiliğinden açılmaz
+    var m = /^radyo:(\d)$/.exec(son);
+    if (m && KANALLAR[+m[1]]) {
+      var kn = +m[1]; sonKanal = kn;
+      var basla = function () { if (calanKanal < 0) radyoBaslat(kn); };
+      if (hlsHazir || !KANALLAR[kn].hls) basla(); else { hlsBekleyen = basla; setTimeout(function () { if (hlsBekleyen) { hlsBekleyen = null; basla(); } }, 8000); }
+    }
+  })();
+
+  // Telefonda NTV kutusu kullanılmıyor: yayın arkada mobil veri harcamasın
+  if (TELEFON) { var ntvF = document.getElementById('ntv'); if (ntvF) { ntvF.dataset.src = ntvF.src; ntvF.removeAttribute('src'); } }
+
+  radyoDugmeleri.forEach(function (d, i) {
+    d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
+  });
+
+  // Kumanda: sol/sağ ok kanallar arasında gezer; OK seçili kanalı açar/kapatır.
+  // Hiçbir düğme seçili değilken OK veya oynat/duraklat tuşu son kanalı açar/kapatır.
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    var tumDugmeler = radyoDugmeleri.concat([ntvSesDugme, document.getElementById('haritaDugme')]);
+    var tamamTus = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    // Alt satırda logolar kayarken ilk tuş yalnızca düğmeleri gösterir (bir şey açıp kapatmaz)
+    var logoluydu = altSatir.classList.contains('logo-modu');
+    kontrolGoster();
+    if (logoluydu && !haritaAcik && !tvBuyuk) {
+      e.preventDefault();
+      if (tumDugmeler.indexOf(document.activeElement) < 0) radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus();
+      return;
+    }
+    if (haritaAcik && (tamamTus || k.indexOf('Arrow') === 0 || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
+      e.preventDefault(); haritaAc(false); document.getElementById('haritaDugme').focus(); return;   // harita açıkken her OK/geri kapatır
+    }
+    var odak = tumDugmeler.indexOf(document.activeElement);
+    // NTV açıkken OK ya da geri tuşu kapatır
+    if (tvBuyuk && (tamamTus || k === 'Escape' || k === 'Backspace' || k === 'GoBack' || e.keyCode === 4)) {
+      e.preventDefault(); ntvAc(false); ntvSesDugme.focus(); return;
+    }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && odak < 0) {
+      // Hiçbir düğme seçili değilken oklar yazıda gezinmesin, son kanalın düğmesine gelsin
+      e.preventDefault(); radyoDugmeleri[Math.max(0, calanKanal >= 0 ? calanKanal : sonKanal)].focus(); return;
+    }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && odak >= 0) {
+      e.preventDefault();
+      tumDugmeler[(odak + (k === 'ArrowRight' ? 1 : tumDugmeler.length - 1)) % tumDugmeler.length].focus();
+      return;
+    }
+    var medya = k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || k === 'MediaStop';
+    var tamam = k === 'Enter' || k === ' ' || e.keyCode === 23 || e.keyCode === 66;
+    if (!medya && !tamam) return;
+    if (tamam && odak >= 0) return;   // düğmenin kendi tıklaması çalışır
+    e.preventDefault();
+    kanalaBas(calanKanal >= 0 ? calanKanal : sonKanal);
+  });
+</script>
+</body>
+</html>
