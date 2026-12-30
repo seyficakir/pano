@@ -950,6 +950,8 @@
     if (t === TELEFON && TELEFON && window.innerWidth === SON_GENISLIK) return;   // kaydırırken adres çubuğu: kartlar yerinde kalsın
     TELEFON = t; SON_GENISLIK = window.innerWidth;
     document.documentElement.classList.toggle('telefon', TELEFON);
+    var ntvF = document.getElementById('ntv');   // telefondan geniş ekrana geçildiyse NTV yayını geri gelsin
+    if (!TELEFON && ntvF && !ntvF.getAttribute('src') && ntvF.dataset.src) ntvF.src = ntvF.dataset.src;
     yerlestir(); olcekle(); tvKonumla();
   });
   // Başlık (kurlar) ya da alt şerit yükseklik değiştirirse, sekme yeniden öne gelirse pano yeniden sığdırılır
@@ -1354,7 +1356,7 @@
   })();
 
   // Telefonda NTV kutusu kullanılmıyor: yayın arkada mobil veri harcamasın
-  if (TELEFON) { var ntvF = document.getElementById('ntv'); if (ntvF) ntvF.removeAttribute('src'); }
+  if (TELEFON) { var ntvF = document.getElementById('ntv'); if (ntvF) { ntvF.dataset.src = ntvF.src; ntvF.removeAttribute('src'); } }
 
   radyoDugmeleri.forEach(function (d, i) {
     d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
