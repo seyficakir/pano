@@ -453,6 +453,15 @@
     return null;
   }
   // Yapı düzeyi: müşteri sitede olsa da panodaki yapı (ör. Tariş Misafirhane) sitedeki kapsamda geçmiyorsa uyarı
+  // Ekrem "kaldır" deyince: bilerek siteye eklenmeyecek işler. 'Müşteri | Yapı' o yapının, yalnız 'Müşteri' müşterinin uyarısını kaldırır.
+  var UYARI_VERME = ['Batı Prefabrik | Gemici Merdiveni', 'Tamuğur | Bakıcı evi'];   // Ekrem 30.12: siteye eklenmeyecek
+  function uyariVerme(m, y) {
+    var k = adNorm(m) + (y ? '|' + adNorm(y) : '');
+    return UYARI_VERME.some(function (x) {
+      var p = String(x).split('|');
+      return adNorm(p[0]) + (p[1] ? '|' + adNorm(p[1]) : '') === k;
+    });
+  }
   var YAPI_ESLER = {};   // panodaki yapı adı → sitedeki kapsamda geçen ad (yazılışı farklı olanlar)
   var GENEL_KELIME = { bina: 1, binasi: 1, insaat: 1, insaati: 1, isleri: 1, celik: 1, konstruksiyon: 1, yapi: 1, yeni: 1, nolu: 1, etap: 1 };
   function yapiSitede(sp, yapiAdi) {
@@ -580,7 +589,7 @@
           .filter(function (x) { return x && x !== 'İzmir'; }).pop() || '';
         if (yer) konum = '<span class="yer">📍 ' + kacis(yer) + '</span>';
         if (biten) siteUyari = '<span class="sitede-yok">🌐 sitede hâlâ devam ediyor</span>';
-      } else if (SITE_PROJELER && !biten) {
+      } else if (SITE_PROJELER && !biten && !uyariVerme(g.musteri)) {
         siteUyari = '<span class="sitede-yok">🌐 sitede yok</span>';
       }
       bolumler[biten ? 2 : bekleyen ? 1 : 0].kartlar.push('<div class="kart' + (gec ? ' gec' : '') + (bekleyen ? ' bekleyen' : '') + (biten ? ' biten' : '') + '">' +
@@ -588,7 +597,7 @@
         g.yapilar.map(function (y) {
           var tr = y.tr ? '<span class="teslim ' + y.tr.sinif + '">' + kacis(y.tr.yazi) + '</span>' : '';
           var yapiBitti = y.isler.length && y.isler.every(function (i) { return i.r.sinif === 'tamamlandi'; });
-          var yapiUyari = (sp && !biten && !yapiBitti && y.ad && !yapiSitede(sp, y.ad)) ? '<span class="sitede-yok">🌐 sitede yok</span>' : '';
+          var yapiUyari = (sp && !biten && !yapiBitti && y.ad && !yapiSitede(sp, y.ad) && !uyariVerme(g.musteri, y.ad)) ? '<span class="sitede-yok">🌐 sitede yok</span>' : '';
           return '<div class="yapi-blok' + (y.tr && y.tr.sinif ? ' teslim-' + y.tr.sinif : '') + '">' +
             (y.ad || tr ? '<div class="yapi"><span>' + kacis(y.ad) + yapiUyari + '</span>' + tr + '</div>' : '') +
             y.isler.map(function (i) {
@@ -1199,7 +1208,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now() + gorunumEki()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '73';
+  var SURUM = '74';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
