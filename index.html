@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1724">
 <title>ENART Proje Panosu</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -293,6 +294,31 @@
   .sahada svg { width: 1vw; height: 1.1vw; flex: none; }
   .sahada b { font-weight: 800; }
   .calisma-yok { display: inline-block; margin-left: 0.7vw; padding: 0.12vw 0.55vw; border-radius: 1vw; border: 0.08vw dashed #f28a95; color: #ffb3bb; font-size: 0.8em; font-weight: 700; line-height: 1.2; white-space: nowrap; vertical-align: 0.1vw; }
+  /* --- Telefon görünümü (dar ekran ya da ?gorunum=telefon): tek sütun, büyük yazı, aşağı kaydırılır ---
+     Kartlar TV'deki bir sütunun aynısı; script onları ekran genişliğine göre büyütür (transform: scale). */
+  html.telefon, html.telefon body { height: auto; }
+  html.telefon body { display: block; overflow-x: hidden; overflow-y: auto; font-size: 16px; }
+  html.telefon main { padding: 8px 8px 4px; }
+  html.telefon .asama, html.telefon .musteri { white-space: normal; }
+  html.telefon .tv-kart, html.telefon #tvperde, html.telefon #haritaPencere { display: none !important; }
+  html.telefon header { grid-template-columns: 1fr auto; row-gap: 6px; column-gap: 10px;
+    padding: 10px 12px 8px; border-bottom: 2px solid #24324a; }
+  html.telefon .marka img { height: 30px; max-width: 55vw; }
+  html.telefon .saat b { font-size: 26px; }
+  html.telefon .saat small { font-size: 12px; }
+  html.telefon .piyasa { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 10px; }
+  html.telefon .kur { gap: 10px; }
+  html.telefon .kur .kaynak { display: none; }
+  html.telefon .kur .doviz b, html.telefon .altin b { font-size: 16px; }
+  html.telefon .kur .doviz .anlik, html.telefon .altin .anlik { font-size: 10px; }
+  html.telefon .para { width: 18px; height: 18px; margin-right: 4px; }
+  html.telefon .kulce { width: 22px; height: 14px; margin-right: 4px; }
+  html.telefon .yuzde, html.telefon .kur .doviz .yuzde { font-size: 10px; margin-left: 3px; }
+  html.telefon .altin { padding-left: 10px; border-left-width: 1px; }
+  html.telefon footer { min-height: 0; padding: 6px 12px 14px !important; justify-content: center; font-size: 12px; }
+  html.telefon footer .aciklama, html.telefon footer > .bant, html.telefon .radyolar { display: none !important; }
+  html.telefon footer .sag, html.telefon footer.logo-modu .sag { opacity: 1 !important; visibility: visible !important; gap: 6px; }
+  html.telefon #guncel { font-size: 12px; }
   .kart.kart-devam .musteri::after { content: ' (devam)'; font-size: 0.7em; font-weight: 600; color: #8fa0bd; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
@@ -325,6 +351,18 @@
   <div class="bant" id="bant"><div id="bantYazi"></div></div>
 </footer>
 <script>
+  // --- Telefon görünümü: telefonda (dik ya da yatık) kendiliğinden açılır.
+  // Adrese ?gorunum=telefon eklenirse her ekranda telefon görünümü, ?gorunum=tv eklenirse her zaman TV görünümü.
+  var GORUNUM = (/[?&]gorunum=(telefon|tv)\b/.exec(location.search) || [])[1] || '';
+  function telefonMu() {
+    if (GORUNUM) return GORUNUM === 'telefon';
+    var dokunmatik = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    return window.innerWidth < 600 || (dokunmatik && window.innerHeight < 450);
+  }
+  var TELEFON = telefonMu(), SON_GENISLIK = window.innerWidth;
+  document.documentElement.classList.toggle('telefon', TELEFON);
+  // Sayfa kendini yenilerken seçilen görünüm adreste kalsın
+  function gorunumEki() { return GORUNUM ? '&gorunum=' + GORUNUM : ''; }
   var GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
   var AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 
@@ -582,11 +620,17 @@
       var son = bi === bolumler.length - 1;
       satir.className = 'bolum' + (son ? ' son' : '');
       kap.appendChild(satir);
+      var kartlar0 = b.kartlar.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
+      if (TELEFON) {   // telefonda tek sütun, kartlar sırayla alt alta (bölme yok)
+        var tek = document.createElement('div'); tek.className = 'kolon'; satir.appendChild(tek);
+        kartlar0.forEach(function (el) { tek.appendChild(el); });
+        return;
+      }
       var kolonlar = [0, 1, 2].map(function () { var k = document.createElement('div'); k.className = 'kolon'; satir.appendChild(k); return k; });
       var ceza = son && TV_PANODA ? tvTahminiBoy(kolonlar[2].clientWidth) : 0;
       // Sütunlar esnediği için yükseklik, içindeki kutuların toplamından hesaplanır
       var boy = function (k) { var t = k === kolonlar[2] ? ceza : 0; for (var c = k.firstChild; c; c = c.nextSibling) t += c.offsetHeight; return t; };
-      var kartlar = b.kartlar.map(function (h) { var t = document.createElement('div'); t.innerHTML = h; return t.firstChild; });
+      var kartlar = kartlar0;
       if (kartlar.length > 10) {   // çok kart varsa eski yöntem: sırayla en kısa sütuna
         kartlar.forEach(function (el) {
           var en = kolonlar.reduce(function (a, k) { return boy(k) < boy(a) ? k : a; }, kolonlar[0]);
@@ -901,7 +945,13 @@
   }
   document.getElementById('tvdokun').addEventListener('click', function (e) { e.stopPropagation(); ntvAc(!tvBuyuk); });
   document.getElementById('tvperde').addEventListener('click', function () { if (tvBuyuk) ntvAc(false); });
-  window.addEventListener('resize', function () { yerlestir(); olcekle(); tvKonumla(); });
+  window.addEventListener('resize', function () {
+    var t = telefonMu();
+    if (t === TELEFON && TELEFON && window.innerWidth === SON_GENISLIK) return;   // kaydırırken adres çubuğu: kartlar yerinde kalsın
+    TELEFON = t; SON_GENISLIK = window.innerWidth;
+    document.documentElement.classList.toggle('telefon', TELEFON);
+    yerlestir(); olcekle(); tvKonumla();
+  });
   // Başlık (kurlar) ya da alt şerit yükseklik değiştirirse, sekme yeniden öne gelirse pano yeniden sığdırılır
   (function () {
     var sonBoy = '', bekliyor = false;
@@ -948,6 +998,8 @@
     var main = document.getElementById('pano'), kap = document.getElementById('kartlar');
     if (!main || !kap) return;
     main.style.zoom = '';
+    if (TELEFON) return olcekleTelefon(main, kap);
+    main.style.removeProperty('height');
     var cs = getComputedStyle(main);
     var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -990,6 +1042,22 @@
     OLCEK = s;
   }
   var OLCEK = 1;
+
+  // Telefon: kartlar TV'deki bir sütun gibi çizilir, yazı ~18 piksel olacak kadar büyütülür;
+  // ekrana sığdırılmaz, sayfa aşağı kaydırılır. Yükseklik ölçeksiz ölçülür (iPhone Safari'de de doğru).
+  function olcekleTelefon(main, kap) {
+    var cs = getComputedStyle(main);
+    var W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (W <= 0) return;
+    var s = Math.max(1, Math.min(3.4, 18 / (window.innerWidth * 0.0149)));
+    kap.style.transform = 'none'; kap.style.flex = 'none'; kap.style.setProperty('--ek', '0px');
+    kap.style.width = (W / s) + 'px'; kap.style.height = 'auto';
+    var h = kap.offsetHeight;
+    kap.style.transformOrigin = '0 0';
+    kap.style.transform = 'scale(' + s + ')';
+    main.style.setProperty('height', Math.ceil(h * s + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) + 'px', 'important');
+    OLCEK = s;
+  }
 
   function olcekleZoom() {
     var main = document.getElementById('pano');
@@ -1111,17 +1179,17 @@
   setInterval(siteyiAl, 2 * 60 * 1000);          // site listesi 2 dakikada bir okunur          // tablo 2 dakikada bir okunur
   anlikKuruAl();
   setInterval(anlikKuruAl, 60 * 1000);           // anlık kur dakikada bir okunur
-  setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
+  setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now() + gorunumEki()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '71';
+  var SURUM = '72';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
       .then(function (s) {
         s = s.trim();
         // Önbellekteki eski sayfa gelmesin diye adrese sürüm numarası eklenerek açılır
-        if (s && s !== SURUM) location.replace(location.pathname + '?surum=' + encodeURIComponent(s));
+        if (s && s !== SURUM) location.replace(location.pathname + '?surum=' + encodeURIComponent(s) + gorunumEki());
       })
       .catch(function () {});
   }, 2 * 60 * 1000);
@@ -1276,7 +1344,7 @@
 
   // Sayfa açılınca en son çalan kaynaktan devam et
   (function () {
-    var son = sonSesiOku();
+    var son = TELEFON ? '' : sonSesiOku();   // telefonda radyo kendiliğinden açılmaz
     var m = /^radyo:(\d)$/.exec(son);
     if (m && KANALLAR[+m[1]]) {
       var kn = +m[1]; sonKanal = kn;
@@ -1284,6 +1352,9 @@
       if (hlsHazir || !KANALLAR[kn].hls) basla(); else { hlsBekleyen = basla; setTimeout(function () { if (hlsBekleyen) { hlsBekleyen = null; basla(); } }, 8000); }
     }
   })();
+
+  // Telefonda NTV kutusu kullanılmıyor: yayın arkada mobil veri harcamasın
+  if (TELEFON) { var ntvF = document.getElementById('ntv'); if (ntvF) ntvF.removeAttribute('src'); }
 
   radyoDugmeleri.forEach(function (d, i) {
     d.addEventListener('click', function (e) { e.stopPropagation(); kanalaBas(i); });
