@@ -431,7 +431,7 @@
   }
 
   // --- Web sitesindeki devam eden projeler (enartyapi.com/projeler.json) ---
-  // Kartlara konum/kapsam satırı eklenir; panoda olup sitede olmayan proje işaretlenir.
+  // Kartlara konum/kapsam satırı eklenir; panoda olup sitede olmayan proje ve yapı işaretlenir.
   var SITE_PROJELER = null, SON_SATIRLAR = null, SITE_REF = null, HARITA_PROJELER = [];
   try { SITE_REF = JSON.parse(localStorage.getItem('panoSiteRef') || 'null'); } catch (e) {}
   try { SITE_PROJELER = JSON.parse(localStorage.getItem('panoSite') || 'null'); } catch (e) {}
@@ -451,6 +451,19 @@
       if (s.indexOf(n) === 0 || n.indexOf(s) === 0) return SITE_PROJELER[i];
     }
     return null;
+  }
+  // Yapı düzeyi: müşteri sitede olsa da panodaki yapı (ör. Tariş Misafirhane) sitedeki kapsamda geçmiyorsa uyarı
+  var YAPI_ESLER = {};   // panodaki yapı adı → sitedeki kapsamda geçen ad (yazılışı farklı olanlar)
+  var GENEL_KELIME = { bina: 1, binasi: 1, insaat: 1, insaati: 1, isleri: 1, celik: 1, konstruksiyon: 1, yapi: 1, yeni: 1, nolu: 1, etap: 1 };
+  function yapiSitede(sp, yapiAdi) {
+    var n = adNorm(yapiAdi);
+    if (!n) return true;
+    n = YAPI_ESLER[n] || n;
+    var metin = adNorm([sp.scope].concat(sp.subItems || []).join(' '));
+    if (metin.indexOf(n) >= 0) return true;
+    // Ad birebir geçmiyorsa anlamlı kelimelerinden biri yeter ("6 nolu depo" → "3. Etap Depo İnşaatı")
+    return String(yapiAdi).replace(/\([^)]*\)/g, ' ').split(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/).map(adNorm)
+      .some(function (w) { return w.length >= 4 && !GENEL_KELIME[w] && metin.indexOf(w) >= 0; });
   }
   function siteyiAl() {
     if (window.ORNEK_SITE) { SITE_PROJELER = window.ORNEK_SITE; SITE_REF = window.ORNEK_REF || null; if (SON_SATIRLAR) ciz(SON_SATIRLAR); return; }
@@ -574,8 +587,10 @@
         '<div class="bas"><div class="musteri">' + kacis(g.musteri) + konum + siteUyari + '</div></div>' +   // sorumlu rozetleri artık her işin başında
         g.yapilar.map(function (y) {
           var tr = y.tr ? '<span class="teslim ' + y.tr.sinif + '">' + kacis(y.tr.yazi) + '</span>' : '';
+          var yapiBitti = y.isler.length && y.isler.every(function (i) { return i.r.sinif === 'tamamlandi'; });
+          var yapiUyari = (sp && !biten && !yapiBitti && y.ad && !yapiSitede(sp, y.ad)) ? '<span class="sitede-yok">🌐 sitede yok</span>' : '';
           return '<div class="yapi-blok' + (y.tr && y.tr.sinif ? ' teslim-' + y.tr.sinif : '') + '">' +
-            (y.ad || tr ? '<div class="yapi"><span>' + kacis(y.ad) + '</span>' + tr + '</div>' : '') +
+            (y.ad || tr ? '<div class="yapi"><span>' + kacis(y.ad) + yapiUyari + '</span>' + tr + '</div>' : '') +
             y.isler.map(function (i) {
               // Tamamlanma yüzdesi girildiyse aşamanın altında ince bir çubuk; boşsa hiçbir şey gösterilmez
               var cubuk = i.yuzde === null ? '' :
@@ -1184,7 +1199,7 @@
   setTimeout(function () { location.replace(location.pathname + '?t=' + Date.now() + gorunumEki()); }, 6 * 60 * 60 * 1000); // 6 saatte bir tam yenileme
 
   // Sayfanın yeni sürümü yayınlanınca TV kendini yeniler (5 dakikada bir kontrol)
-  var SURUM = '72';
+  var SURUM = '73';
   setInterval(function () {
     fetch('surum.txt?t=' + Date.now(), { cache: 'no-store' })
       .then(function (c) { return c.ok ? c.text() : SURUM; })
