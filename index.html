@@ -454,7 +454,7 @@
   }
   // Yapı düzeyi: müşteri sitede olsa da panodaki yapı (ör. Tariş Misafirhane) sitedeki kapsamda geçmiyorsa uyarı
   // Ekrem "kaldır" deyince: bilerek siteye eklenmeyecek işler. 'Müşteri | Yapı' o yapının, yalnız 'Müşteri' müşterinin uyarısını kaldırır.
-  var UYARI_VERME = [];
+  var UYARI_VERME = ['Batı Prefabrik | Gemici Merdiveni', 'Tamuğur | Bakıcı evi'];   // Ekrem 30.12: siteye eklenmeyecek
   function uyariVerme(m, y) {
     var k = adNorm(m) + (y ? '|' + adNorm(y) : '');
     return UYARI_VERME.some(function (x) {
